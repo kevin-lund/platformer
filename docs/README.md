@@ -8,18 +8,19 @@ This directory is the human-readable behavioral source of truth for the game. It
 
 | Section | Purpose | Status |
 | :--- | :--- | :--- |
-| [01 — Vision & Pillars](01-vision.md) | Core fantasy, design pillars, target feel, reference games, non-goals | `Draft` |
-| [02 — Core Loop & Progression](02-core-loop.md) | Moment-to-moment loop, failure/checkpoints, progression, world structure | `Draft` |
-| [03 — Art, Audio & Juice](03-art-audio-juice.md) | Visual direction, camera behavior, game feel polish, audio, UI/HUD | `Draft` |
-| [04 — Dev Strategy & Architecture](04-dev-strategy.md) | Godot architecture, iteration/tuning tooling strategy, testing, ADR log | `Active` |
-| [05 — Roadmap & Decision Log](05-roadmap-decisions.md) | Milestones and creative/design decision history | `Draft` |
+| [01 — Vision & Pillars](01-vision.md) | Core fantasy, design pillars, target feel, placeholder theme, non-goals | `Active (v1)` |
+| [02 — Core Loop & Progression](02-core-loop.md) | Moment-to-moment loop, failure/checkpoints, rooms → stages → capstones | `Active (v1)` |
+| [03 — Art, Audio & Juice](03-art-audio-juice.md) | Placeholder astronaut/alien visual direction, camera, momentum juice, audio | `Draft` |
+| [04 — Dev Strategy & Architecture](04-dev-strategy.md) | Godot architecture, iteration/tuning tooling strategy, Web Export CI, ADR log | `Active` |
+| [05 — Roadmap & Decision Log](05-roadmap-decisions.md) | Milestones and creative/design decision history | `Active` |
 
 ## Mechanics (`docs/mechanics/`)
 
 - [Mechanic Spec Template](mechanics/_template.md)
-- [Player Movement](mechanics/player-movement.md) — `Draft`
+- [Player Movement](mechanics/player-movement.md) — `Active (v1)` *(Run, Jump, Wall-Slide, Wall-Kick)*
+- [Teleport Node](mechanics/teleport-node.md) — `Active (v1)` *(Anywhere placement, consumed on warp, strict momentum conservation)*
 
 ## Levels (`docs/levels/`)
 
 - [Level Spec Template](levels/_template.md)
-- [01 — Vertical Slice / Movement Gym](levels/01-vertical-slice.md) — `Draft`
+- [01 — Vertical Slice / Movement Gym](levels/01-vertical-slice.md) — `Active (v1)`
