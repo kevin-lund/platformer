@@ -1,0 +1,196 @@
+class_name MovementGym
+extends Node2D
+
+## Top-level coordinator for the Movement & Teleport Gym vertical slice.
+## Wires the decoupled Player simulation to the World, Camera, Telemetry,
+## Live Tuning Panel, Station Jump bar, and Mobile Touch Controls.
+
+const PRESET_DEFAULT: PlayerMovementConfig = preload("res://resources/player_movement_default.tres")
+const PRESET_HEAVY: PlayerMovementConfig = preload("res://resources/player_movement_heavy.tres")
+const PRESET_FLOATY: PlayerMovementConfig = preload("res://resources/player_movement_floaty.tres")
+const TELEPORT_DEFAULT: TeleportNodeConfig = preload("res://resources/teleport_node_default.tres")
+
+var _active_station_idx: int = 0
+var _station_spawns: Array[Dictionary] = []
+
+var _telemetry_label: Label = null
+var _tuner_panel: TuningPanel = null
+var _touch_controls: TouchControls = null
+var _export_dialog: AcceptDialog = null
+var _export_text_edit: TextEdit = null
+
+@onready var world_builder: GymWorldBuilder = $WorldBuilder
+@onready var nodes_layer: Node2D = $NodesLayer
+@onready var player: Player = $Player
+@onready var gym_camera: GymCamera = $GymCamera
+@onready var telemetry_overlay: TelemetryOverlay = $TelemetryOverlay
+@onready var ui_layer: CanvasLayer = $UILayer
+
+
+func _ready() -> void:
+	# Duplicate loaded .tres presets into live mutable instances for session tuning.
+	var live_movement: PlayerMovementConfig = PlayerMovementConfig.new()
+	live_movement.copy_from(PRESET_DEFAULT)
+	var live_teleport: TeleportNodeConfig = TeleportNodeConfig.new()
+	live_teleport.copy_from(TELEPORT_DEFAULT)
+
+	player.movement_config = live_movement
+	player.teleport_config = live_teleport
+	player.teleport_controller.node_container = nodes_layer
+
+	_station_spawns = world_builder.get_station_spawns()
+	gym_camera.bind_player(player)
+	telemetry_overlay.bind_player(player)
+
+	_build_hud(live_movement, live_teleport)
+	_jump_to_station(0)
+
+
+func _process(_delta: float) -> void:
+	if _telemetry_label != null:
+		_telemetry_label.visible = telemetry_overlay.overlay_enabled
+		if telemetry_overlay.overlay_enabled:
+			_telemetry_label.text = telemetry_overlay.format_hud_summary()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"quick_reset"):
+		_reset_current_station()
+	elif event.is_action_pressed(&"toggle_tuner"):
+		_toggle_tuner()
+	elif event is InputEventKey and event.pressed and not event.echo:
+		var key_event: InputEventKey = event as InputEventKey
+		match key_event.keycode:
+			KEY_1:
+				_jump_to_station(0)
+			KEY_2:
+				_jump_to_station(1)
+			KEY_3:
+				_jump_to_station(2)
+			KEY_4:
+				_jump_to_station(3)
+
+
+func _build_hud(live_movement: PlayerMovementConfig, live_teleport: TeleportNodeConfig) -> void:
+	var root: Control = Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui_layer.add_child(root)
+
+	# Top bar: Station quick-jump buttons + Tool toggles
+	var top_bar: HBoxContainer = HBoxContainer.new()
+	top_bar.position = Vector2(12.0, 10.0)
+	top_bar.add_theme_constant_override("separation", 6)
+	root.add_child(top_bar)
+
+	for i: int in range(_station_spawns.size()):
+		var station_name: String = _station_spawns[i]["name"] as String
+		var station_btn: Button = _make_hud_btn(station_name, func() -> void: _jump_to_station(i))
+		top_bar.add_child(station_btn)
+
+	top_bar.add_child(_make_hud_btn("Reset (R)", _reset_current_station))
+	top_bar.add_child(_make_hud_btn("Telemetry", _toggle_telemetry))
+	top_bar.add_child(_make_hud_btn("Touch Pad", _toggle_touch_controls))
+	top_bar.add_child(_make_hud_btn("Tuner (Tab)", _toggle_tuner))
+
+	# Telemetry readout box (top-left under buttons)
+	var telem_bg: PanelContainer = PanelContainer.new()
+	telem_bg.position = Vector2(12.0, 48.0)
+	telem_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.bg_color = Color(0.05, 0.07, 0.12, 0.78)
+	style.set_corner_radius_all(6)
+	style.set_content_margin_all(8)
+	telem_bg.add_theme_stylebox_override("panel", style)
+	root.add_child(telem_bg)
+
+	_telemetry_label = Label.new()
+	_telemetry_label.add_theme_font_size_override("font_size", 12)
+	_telemetry_label.add_theme_color_override("font_color", Color(0.84, 0.94, 1.0))
+	_telemetry_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	telem_bg.add_child(_telemetry_label)
+
+	# Bottom controls legend
+	var controls_lbl: Label = Label.new()
+	controls_lbl.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	controls_lbl.position = Vector2(14.0, -28.0)
+	controls_lbl.text = (
+		"Move: A/D or Arrows  |  Jump/Wall-Kick: Space/W/Z  |  Place Node: E/X/J  "
+		+ "|  Teleport: Q/C/K/Shift  |  Reset: R  |  Tuner: Tab  |  Stations: 1-4"
+	)
+	controls_lbl.add_theme_font_size_override("font_size", 12)
+	controls_lbl.add_theme_color_override("font_color", Color(0.75, 0.85, 0.95, 0.82))
+	controls_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(controls_lbl)
+
+	# Right-hand Live Tuning Drawer
+	_tuner_panel = TuningPanel.new()
+	_tuner_panel.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	_tuner_panel.offset_left = -376.0
+	_tuner_panel.offset_top = 12.0
+	_tuner_panel.offset_right = -12.0
+	_tuner_panel.offset_bottom = -36.0
+	var presets: Array[PlayerMovementConfig] = [PRESET_DEFAULT, PRESET_HEAVY, PRESET_FLOATY]
+	_tuner_panel.bind_configs(live_movement, live_teleport, presets, TELEPORT_DEFAULT)
+	_tuner_panel.export_text_requested.connect(_on_export_text_requested)
+	root.add_child(_tuner_panel)
+
+	# Mobile Touch Controls (auto-shown on touchscreens, toggleable on desktop)
+	_touch_controls = TouchControls.new()
+	_touch_controls.bind_input(player.input_source)
+	_touch_controls.reset_requested.connect(_reset_current_station)
+	_touch_controls.visible = DisplayServer.is_touchscreen_available()
+	root.add_child(_touch_controls)
+
+	# Copyable Preset Export Dialog (fallback for mobile/strict browser clipboards)
+	_export_dialog = AcceptDialog.new()
+	_export_dialog.size = Vector2i(620, 440)
+	_export_text_edit = TextEdit.new()
+	_export_text_edit.editable = false
+	_export_text_edit.custom_minimum_size = Vector2(580.0, 360.0)
+	_export_dialog.add_child(_export_text_edit)
+	ui_layer.add_child(_export_dialog)
+
+
+func _make_hud_btn(text: String, callback: Callable) -> Button:
+	var btn: Button = Button.new()
+	btn.text = text
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.pressed.connect(callback)
+	return btn
+
+
+func _jump_to_station(index: int) -> void:
+	if index < 0 or index >= _station_spawns.size():
+		return
+	_active_station_idx = index
+	var spawn_pos: Vector2 = _station_spawns[index]["position"] as Vector2
+	player.reset_to_position(spawn_pos, true)
+	telemetry_overlay.clear_trail()
+	gym_camera.snap_to_target()
+
+
+func _reset_current_station() -> void:
+	_jump_to_station(_active_station_idx)
+
+
+func _toggle_tuner() -> void:
+	if _tuner_panel != null:
+		_tuner_panel.visible = not _tuner_panel.visible
+
+
+func _toggle_telemetry() -> void:
+	telemetry_overlay.overlay_enabled = not telemetry_overlay.overlay_enabled
+	telemetry_overlay.queue_redraw()
+
+
+func _toggle_touch_controls() -> void:
+	if _touch_controls != null:
+		_touch_controls.visible = not _touch_controls.visible
+
+
+func _on_export_text_requested(title: String, body: String) -> void:
+	_export_dialog.title = title
+	_export_text_edit.text = body
+	_export_text_edit.select_all()
+	_export_dialog.popup_centered()

@@ -1,8 +1,8 @@
 # Level: 01 — Vertical Slice / Movement Gym
 
-> **Status:** Active (v1 — Ready to Build in Milestone 1)  
+> **Status:** Implemented (v1 — Ready for Playtest)  
 > **Owner:** Human-led design  
-> **Scene File:** _TBD (e.g., `game/tools/movement_gym/movement_gym.tscn`)_
+> **Scene File:** [`game/tools/movement_gym/movement_gym.tscn`](../../game/tools/movement_gym/movement_gym.tscn)
 
 ## Purpose
 

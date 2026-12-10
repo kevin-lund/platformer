@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="PlayerMovementConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/player_movement_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+preset_name = "Default (Crisp)"
+max_run_speed = 290.0
+ground_acceleration = 2400.0
+ground_deceleration = 2600.0
+ground_turn_acceleration = 3600.0
+air_acceleration = 1700.0
+air_deceleration = 950.0
+overspeed_air_drag = 160.0
+overspeed_ground_drag = 680.0
+jump_height = 116.0
+jump_time_to_apex = 0.36
+fall_gravity_multiplier = 1.55
+max_fall_speed = 700.0
+jump_cut_multiplier = 0.45
+apex_gravity_multiplier = 0.55
+apex_velocity_threshold = 65.0
+wall_slide_max_speed = 135.0
+wall_jump_horizontal_speed = 350.0
+wall_jump_vertical_speed = 500.0
+wall_jump_control_lock = 0.11
+coyote_time = 0.11
+wall_coyote_time = 0.12
+jump_buffer_time = 0.12
+corner_correction_pixels = 8.0

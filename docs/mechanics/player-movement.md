@@ -1,8 +1,8 @@
 # Mechanic: Player Movement
 
-> **Status:** Active (v1 — Ready for Movement Gym Prototype)  
+> **Status:** Implemented (v1 — Movement Gym)  
 > **Owner:** Human-led design / Agent-implemented  
-> **Tuning Resource:** _TBD (e.g., `game/resources/player_movement_default.tres`)_
+> **Tuning Resources:** [`game/resources/player_movement_default.tres`](../../game/resources/player_movement_default.tres) *(also [`heavy`](../../game/resources/player_movement_heavy.tres), [`floaty`](../../game/resources/player_movement_floaty.tres))*
 
 ## Player Feel Target
 

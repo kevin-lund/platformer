@@ -41,10 +41,11 @@ game/                       # Godot project root (project.godot)
 └── tests/                  # Automated headless tests (physics, state transitions, smoke tests)
 ```
 
-## 4. Verification & Quality Gates
+## 4. Verification, CI & Plug-and-Play Delivery
 
-- **Formatting & Linting:** `gdformat --check` and `gdlint` (`gdtoolkit 4.5.0`) on all `.gd` files.
-- **Headless Smoke & Unit Tests:** Executed via `godot --headless` in CI and before PRs to validate scene loading, state-machine invariants, and physics helpers without requiring a display.
+- **Formatting & Linting:** `gdformat --check game/` and `gdlint game/` (`gdtoolkit 4.5.0`) on all `.gd` files.
+- **Headless Smoke & Unit Tests:** Executed via `godot --headless --path game --script res://tests/run_tests.gd` in CI and before PRs to validate scene loading, state-machine invariants, overspeed drag, and strict teleport momentum conservation without requiring a display.
+- **Automated Web Playtesting (GitHub Pages):** `.github/workflows/ci-and-pages.yml` exports the Godot 4 project as a single-threaded HTML5/WASM build and deploys it automatically to `https://kevin-lund.github.io/platformer/` on merges to `main`.
 
 ## 5. Architecture Decision Log (ADRs)
 
@@ -52,3 +53,5 @@ game/                       # Godot project root (project.godot)
 | :--- | :--- | :--- | :--- |
 | ADR-001 | 2026-12-09 | **Godot `4.7.2-stable` + `gdtoolkit` `4.5.0`** pinned in `.agents/environment.json` | Reproducible headless CLI + linting across all cloud sessions and collaborators. |
 | ADR-002 | 2026-12-09 | **Git Markdown (`docs/`) for behavioral specs; `.tres`/`.tscn` for numeric & spatial data** | Keeps spec and code versioned together in atomic PRs while preventing prose-vs-code tuning drift. |
+| ADR-003 | 2026-12-09 | **Godot 4 Compatibility (WebGL2) single-threaded Web Export deployed to public GitHub Pages** | Enables 100% plug-and-play playtesting (including mobile iteration) with zero local Git/Godot setup while preserving full native desktop export compatibility. |
+| ADR-004 | 2026-12-09 | **Composed Player (`StateMachine` + `TeleportNodeController` + `PlayerInputSource`) with `.tres`-driven physics & isolated `tools/movement_gym/` UI** | Keeps gameplay simulation deterministic, testable headless without display/UI, ready for multi-node expansion (`max_nodes`), and cleanly decoupled from live tuning drawers and touch controls. |

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="TeleportNodeConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/teleport_node_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+max_nodes = 1
+place_cooldown = 0.04
+teleport_cooldown = 0.05
+teleport_input_buffer = 0.10
+teleport_hitstop = 0.03
+camera_warp_smoothing = 18.0
+experimental_surface_redirect = false
