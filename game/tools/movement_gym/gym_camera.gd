@@ -1,7 +1,9 @@
 class_name GymCamera
 extends Camera2D
 
-## Smooth follow camera with velocity lookahead and tunable teleport catch-up.
+## Physics-synchronized follow camera with velocity lookahead and tunable warp smoothing.
+## Runs in `_physics_process` after Player so 2D physics interpolation keeps Player and Camera
+## in exact lockstep with zero phase jitter or motion fuzziness.
 
 var target: Player = null
 
@@ -9,12 +11,16 @@ var _desired_pos: Vector2 = Vector2.ZERO
 var _warping: bool = false
 
 
+func _ready() -> void:
+	process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
+	process_physics_priority = 10
+
+
 func bind_player(player: Player) -> void:
 	target = player
 	if target == null:
 		return
-	global_position = target.global_position
-	_desired_pos = global_position
+	snap_to_target()
 	if not target.teleported.is_connected(_on_player_teleported):
 		target.teleported.connect(_on_player_teleported)
 
@@ -22,12 +28,13 @@ func bind_player(player: Player) -> void:
 func snap_to_target() -> void:
 	if target == null:
 		return
-	global_position = target.global_position
+	global_position = target.global_position + Vector2(0.0, -32.0)
 	_desired_pos = global_position
 	_warping = false
+	reset_physics_interpolation()
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if target == null:
 		return
 	var lookahead: Vector2 = Vector2(
@@ -40,6 +47,7 @@ func _process(delta: float) -> void:
 		var warp_smooth: float = target.teleport_config.camera_warp_smoothing
 		if warp_smooth <= 0.0:
 			global_position = _desired_pos
+			reset_physics_interpolation()
 			_warping = false
 			return
 		smoothing = warp_smooth

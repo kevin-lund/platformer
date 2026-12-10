@@ -35,5 +35,8 @@ _Tactile feedback that communicates physics honestly without ever distorting the
 
 ## UI & HUD
 
-- **In-game HUD:** Minimal — clear diegetic indicator on the astronaut/suit (or subtle icon) showing whether a teleport node is placed/available.
+- **In-game HUD:** Minimal — clear diegetic indicator directly on the astronaut's suit:
+  - **Charged & Ready:** Bright cyan visor, vivid orange suit stripe, and amber backpack beacon LED.
+  - **Node Placed:** Glowing cyan backpack LED matching the active beacon out in the world.
+  - **Depleted (Needs Ground Touch):** Dimmed slate visor/stripe, dark backpack LED, and a subtle hollow depleted ring above the helmet (flashing crimson on rejected placement attempts), followed by a crisp golden recharge ring burst the instant the player's boots touch ground.
 - **Menus, pause, settings & accessibility:** Quick room-reset bind, screen-shake toggle, input remapping, and clean pause menu.

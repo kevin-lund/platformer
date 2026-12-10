@@ -34,17 +34,20 @@ func format_hud_summary() -> String:
 	var vel: Vector2 = _player.velocity
 	var nodes_active: int = _player.teleport_controller.get_active_node_count()
 	var max_nodes: int = _player.teleport_config.max_nodes if _player.teleport_config != null else 1
+	var node_status: String = "READY"
+	if nodes_active > 0:
+		node_status = "ACTIVE (%d/%d)" % [nodes_active, max_nodes]
+	elif not _player.teleport_controller.is_place_ready():
+		node_status = "NEEDS GROUND"
 	return (
-		"State: %-10s | Vel: (%6.1f, %6.1f)  |v|=%5.1f | Node: %d/%d | Coyote: %.2fs | Buf: %.2fs\n%s"
+		"State: %-10s | Vel: (%6.1f, %6.1f)  |v|=%5.1f | Node: %-12s | Coyote: %.2fs\n%s"
 		% [
 			String(_player.get_current_state_name()),
 			vel.x,
 			vel.y,
 			vel.length(),
-			nodes_active,
-			max_nodes,
+			node_status,
 			maxf(_player.coyote_timer, _player.wall_coyote_timer),
-			_player.jump_buffer_timer,
 			last_warp_text,
 		]
 	)
@@ -73,6 +76,11 @@ func _physics_process(delta: float) -> void:
 			_trail.pop_front()
 
 	if overlay_enabled:
+		queue_redraw()
+
+
+func _process(_delta: float) -> void:
+	if overlay_enabled and _player != null:
 		queue_redraw()
 
 

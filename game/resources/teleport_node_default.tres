@@ -9,5 +9,7 @@ place_cooldown = 0.04
 teleport_cooldown = 0.05
 teleport_input_buffer = 0.10
 teleport_hitstop = 0.03
+teleport_coyote_time = 0.12
 camera_warp_smoothing = 18.0
+require_ground_recharge_after_teleport = true
 experimental_surface_redirect = false

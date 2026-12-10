@@ -115,8 +115,8 @@ func _build_hud(live_movement: PlayerMovementConfig, live_teleport: TeleportNode
 	controls_lbl.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	controls_lbl.position = Vector2(14.0, -28.0)
 	controls_lbl.text = (
-		"Move: A/D or Arrows  |  Jump/Wall-Kick: Space/W/Z  |  Place Node: E/X/J  "
-		+ "|  Teleport: Q/C/K/Shift  |  Reset: R  |  Tuner: Tab  |  Stations: 1-4"
+		"Move: A/D or Arrows  |  Jump/Wall-Kick: Space/W/Z  |  Place Node: LMB / E / X  "
+		+ "|  Teleport: RMB / Q / C / Shift  |  Reset: R  |  Tuner: Tab  |  Stations: 1-4"
 	)
 	controls_lbl.add_theme_font_size_override("font_size", 12)
 	controls_lbl.add_theme_color_override("font_color", Color(0.75, 0.85, 0.95, 0.82))

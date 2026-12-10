@@ -14,6 +14,7 @@ var _active_preset_idx: int = 0
 
 var _preset_selector: OptionButton = null
 var _slider_bindings: Array[Dictionary] = []
+var _ground_recharge_check: CheckBox = null
 var _surface_redirect_check: CheckBox = null
 var _status_label: Label = null
 var _suppress_callbacks: bool = false
@@ -174,8 +175,18 @@ func _build_teleport_sliders(list: VBoxContainer) -> void:
 	)
 	_add_slider(list, _teleport_config, "teleport_hitstop", "Warp Hitstop (s)", 0.0, 0.12, 0.005)
 	_add_slider(
+		list, _teleport_config, "teleport_coyote_time", "Teleport Coyote (s)", 0.0, 0.30, 0.01
+	)
+	_add_slider(
 		list, _teleport_config, "camera_warp_smoothing", "Camera Warp Speed", 0.0, 35.0, 1.0
 	)
+
+	_ground_recharge_check = CheckBox.new()
+	_ground_recharge_check.text = "Require ground touch to recharge node"
+	_ground_recharge_check.focus_mode = Control.FOCUS_NONE
+	_ground_recharge_check.add_theme_font_size_override("font_size", 12)
+	_ground_recharge_check.toggled.connect(_on_ground_recharge_toggled)
+	list.add_child(_ground_recharge_check)
 
 	_surface_redirect_check = CheckBox.new()
 	_surface_redirect_check.text = "[Experiment] Redirect velocity along surface normal"
@@ -263,6 +274,10 @@ func _refresh_controls_from_configs() -> void:
 		var value: float = float(res.get(prop))
 		slider.value = value
 		_update_value_label(val_lbl, value, is_int, step_val)
+	if _ground_recharge_check != null and _teleport_config != null:
+		_ground_recharge_check.button_pressed = (
+			_teleport_config.require_ground_recharge_after_teleport
+		)
 	if _surface_redirect_check != null and _teleport_config != null:
 		_surface_redirect_check.button_pressed = _teleport_config.experimental_surface_redirect
 	_suppress_callbacks = false
@@ -315,6 +330,15 @@ func _on_copy_preset_pressed() -> void:
 	DisplayServer.clipboard_set(combined)
 	_status_label.text = "Copied .tres to clipboard (and opened preview)."
 	export_text_requested.emit("Tuned Preset (.tres) — Paste Into Chat to Save", combined)
+
+
+func _on_ground_recharge_toggled(enabled: bool) -> void:
+	if _suppress_callbacks or _teleport_config == null:
+		return
+	_teleport_config.require_ground_recharge_after_teleport = enabled
+	_status_label.text = (
+		"Must touch ground to recharge node." if enabled else "Unlimited mid-air re-placement."
+	)
 
 
 func _on_surface_redirect_toggled(enabled: bool) -> void:

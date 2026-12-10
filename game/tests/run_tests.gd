@@ -10,15 +10,19 @@ var _has_run: bool = false
 
 func _process(_delta: float) -> bool:
 	if _has_run:
-		return true
+		return false
 	_has_run = true
-	_run_all_tests()
+	_run_and_exit()
+	return false
+
+
+func _run_and_exit() -> void:
+	await _run_all_tests()
 	print("========================================")
 	print("Tests passed: %d | Failed: %d" % [_passed, _failures.size()])
 	for msg: String in _failures:
 		printerr("FAIL: ", msg)
 	quit(0 if _failures.is_empty() else 1)
-	return true
 
 
 func _run_all_tests() -> void:
@@ -26,6 +30,9 @@ func _run_all_tests() -> void:
 	_test_overspeed_momentum_preservation()
 	_test_teleport_anywhere_and_strict_conservation()
 	_test_teleport_pseudo_double_jump_and_consumption()
+	await _test_teleport_coyote_time_from_ground_only()
+	_test_teleport_ground_recharge_requirement()
+	_test_mouse_unhandled_input_controls()
 	_test_teleport_multi_node_extensibility()
 	_test_experimental_surface_redirect_flag()
 	_test_coyote_time_and_jump_buffer()
@@ -198,6 +205,153 @@ func _test_teleport_pseudo_double_jump_and_consumption() -> void:
 	_teardown_harness(harness)
 
 
+func _load_gym_scene() -> PackedScene:
+	return load("res://tools/movement_gym/movement_gym.tscn") as PackedScene
+
+
+func _test_teleport_coyote_time_from_ground_only() -> void:
+	# Use MovementGym which already has real StaticBody2D floors at y = 640 (tile 20)
+	var gym_scene: PackedScene = _load_gym_scene()
+	var gym: MovementGym = gym_scene.instantiate() as MovementGym
+	root.add_child(gym)
+	var player: Player = gym.player
+	player.input_source.use_synthetic_input = true
+	player.teleport_config.place_cooldown = 0.0
+	player.teleport_config.teleport_cooldown = 0.0
+	player.teleport_config.teleport_hitstop = 0.0
+	player.teleport_config.teleport_coyote_time = 0.14
+
+	# Wait for PhysicsServer2D to register the newly created StaticBody2D floors
+	player.reset_to_position(Vector2(160.0, 624.0), true)
+	await physics_frame
+	await physics_frame
+	for _i: int in range(10):
+		player.step_physics(1.0 / 60.0)
+	_assert_true(player.is_on_floor(), "Player settles onto floor before ground-teleport test")
+
+	# Teleport from ground to a mid-air node -> grants teleport_coyote_time
+	player.teleport_controller.place_node(Vector2(160.0, 420.0))
+	player.input_source.trigger_virtual_teleport()
+	player.step_physics(1.0 / 60.0)
+	_assert_near(
+		player.coyote_timer,
+		0.14,
+		0.001,
+		"Teleporting from ground grants configured teleport_coyote_time"
+	)
+
+	# Pressing jump shortly after warping into mid-air succeeds using teleport coyote time
+	player.input_source.set_virtual_jump(true)
+	player.step_physics(1.0 / 60.0)
+	_assert_true(
+		player.velocity.y < -400.0 and player.get_current_state_name() == &"Jump",
+		"Player can jump shortly after warping into mid-air from the ground"
+	)
+
+	# Teleporting from mid-air does NOT grant teleport_coyote_time
+	player.input_source.set_virtual_jump(false)
+	player.teleport_controller.notify_grounded()
+	player.teleport_controller.place_node(Vector2(220.0, 380.0))
+	player.input_source.trigger_virtual_teleport()
+	player.step_physics(1.0 / 60.0)
+	_assert_near(
+		player.coyote_timer,
+		0.0,
+		0.001,
+		"Teleporting from mid-air does not grant teleport coyote time"
+	)
+	gym.free()
+
+
+func _test_teleport_ground_recharge_requirement() -> void:
+	var harness: Dictionary = _spawn_player_harness()
+	var player: Player = harness["player"] as Player
+	player.teleport_config.require_ground_recharge_after_teleport = true
+
+	var rejected_count: Array[int] = [0]
+	var recharged_count: Array[int] = [0]
+	player.teleport_controller.place_rejected_ungrounded.connect(
+		func() -> void: rejected_count[0] += 1
+	)
+	player.teleport_controller.place_recharged.connect(func() -> void: recharged_count[0] += 1)
+
+	# Place node, teleport in mid-air -> discharged until touching ground
+	player.teleport_controller.place_node(Vector2(200.0, 120.0))
+	player.velocity = Vector2(120.0, -250.0)
+	player.input_source.trigger_virtual_teleport()
+	player.step_physics(0.0)
+
+	_assert_true(
+		not player.teleport_controller.is_place_ready(),
+		"Teleporting discharges node placement when ground recharge is required"
+	)
+	_assert_true(
+		not player.visuals.is_place_charged,
+		"Astronaut visuals reflect depleted state immediately after warp"
+	)
+
+	# Attempting to place another node before touching ground is rejected
+	var placed_while_airborne: bool = player.teleport_controller.place_node(Vector2(220.0, 100.0))
+	_assert_true(not placed_while_airborne, "Cannot place a new node in mid-air before landing")
+	_assert_true(rejected_count[0] == 1, "Rejected placement emits place_rejected_ungrounded")
+	_assert_true(
+		player.teleport_controller.get_active_node_count() == 0,
+		"No node is created while discharged"
+	)
+
+	# Touching ground recharges and allows placing again
+	player.teleport_controller.notify_grounded()
+	_assert_true(
+		player.teleport_controller.is_place_ready(), "Touching ground recharges node placement"
+	)
+	_assert_true(recharged_count[0] == 1, "Ground recharge emits place_recharged")
+	_assert_true(
+		player.teleport_controller.place_node(Vector2(240.0, 260.0)),
+		"Can place a new node after touching ground"
+	)
+
+	# Disabling the toggle allows immediate mid-air re-placement
+	player.teleport_config.require_ground_recharge_after_teleport = false
+	player.teleport_controller.consume_next_node()
+	_assert_true(
+		player.teleport_controller.place_node(Vector2(250.0, 140.0)),
+		"Disabling ground recharge toggle allows immediate mid-air re-placement"
+	)
+	_teardown_harness(harness)
+
+
+func _test_mouse_unhandled_input_controls() -> void:
+	var input_src: PlayerInputSource = PlayerInputSource.new()
+	input_src.use_synthetic_input = false
+
+	var left_click: InputEventMouseButton = InputEventMouseButton.new()
+	left_click.button_index = MOUSE_BUTTON_LEFT
+	left_click.pressed = true
+	input_src._unhandled_input(left_click)
+	_assert_true(
+		input_src.is_place_node_just_pressed(), "Unhandled left mouse click triggers place_node"
+	)
+
+	var right_click: InputEventMouseButton = InputEventMouseButton.new()
+	right_click.button_index = MOUSE_BUTTON_RIGHT
+	right_click.pressed = true
+	input_src._unhandled_input(right_click)
+	_assert_true(
+		input_src.is_teleport_just_pressed(), "Unhandled right mouse click triggers teleport"
+	)
+
+	input_src.clear_frame_triggers()
+	_assert_true(
+		not input_src.is_place_node_just_pressed(),
+		"Mouse place trigger clears cleanly at end of physics frame"
+	)
+	_assert_true(
+		not input_src.is_teleport_just_pressed(),
+		"Mouse teleport trigger clears cleanly at end of physics frame"
+	)
+	input_src.free()
+
+
 func _test_teleport_multi_node_extensibility() -> void:
 	var harness: Dictionary = _spawn_player_harness()
 	var player: Player = harness["player"] as Player
@@ -255,7 +409,7 @@ func _test_coyote_time_and_jump_buffer() -> void:
 
 
 func _test_movement_gym_scene_smoke() -> void:
-	var gym_scene: PackedScene = load("res://tools/movement_gym/movement_gym.tscn") as PackedScene
+	var gym_scene: PackedScene = _load_gym_scene()
 	_assert_true(gym_scene != null, "movement_gym.tscn loads cleanly")
 	var gym: MovementGym = gym_scene.instantiate() as MovementGym
 	root.add_child(gym)

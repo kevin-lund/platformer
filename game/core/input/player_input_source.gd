@@ -13,6 +13,20 @@ var _virtual_jump_just_pressed: bool = false
 var _virtual_jump_just_released: bool = false
 var _virtual_place_just_pressed: bool = false
 var _virtual_teleport_just_pressed: bool = false
+var _mouse_place_just_pressed: bool = false
+var _mouse_teleport_just_pressed: bool = false
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if use_synthetic_input:
+		return
+	if event is InputEventMouseButton:
+		var mouse_event: InputEventMouseButton = event as InputEventMouseButton
+		if mouse_event.pressed:
+			if mouse_event.button_index == MOUSE_BUTTON_LEFT:
+				_mouse_place_just_pressed = true
+			elif mouse_event.button_index == MOUSE_BUTTON_RIGHT:
+				_mouse_teleport_just_pressed = true
 
 
 func get_move_axis() -> float:
@@ -47,13 +61,21 @@ func is_jump_just_released() -> bool:
 func is_place_node_just_pressed() -> bool:
 	if use_synthetic_input:
 		return _virtual_place_just_pressed
-	return _virtual_place_just_pressed or Input.is_action_just_pressed(&"place_node")
+	return (
+		_virtual_place_just_pressed
+		or _mouse_place_just_pressed
+		or Input.is_action_just_pressed(&"place_node")
+	)
 
 
 func is_teleport_just_pressed() -> bool:
 	if use_synthetic_input:
 		return _virtual_teleport_just_pressed
-	return _virtual_teleport_just_pressed or Input.is_action_just_pressed(&"teleport")
+	return (
+		_virtual_teleport_just_pressed
+		or _mouse_teleport_just_pressed
+		or Input.is_action_just_pressed(&"teleport")
+	)
 
 
 func set_virtual_left(pressed: bool) -> void:
@@ -85,3 +107,5 @@ func clear_frame_triggers() -> void:
 	_virtual_jump_just_released = false
 	_virtual_place_just_pressed = false
 	_virtual_teleport_just_pressed = false
+	_mouse_place_just_pressed = false
+	_mouse_teleport_just_pressed = false
