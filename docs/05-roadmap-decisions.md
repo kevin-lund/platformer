@@ -21,7 +21,7 @@
 
 ### Milestone 2 — First Section (Bite-Sized Rooms → Scrolling Stage → Capstone)
 - [ ] Level-building workflow / tooling ready for rapid room authoring
-- [ ] Section 1 puzzle rooms teaching organic geometry + momentum conservation
+- [ ] Section 1 puzzle rooms teaching exploratory level-reading and momentum conservation
 - [ ] Section 1 scrolling stage and longer capstone/"boss" screen
 
 ### Milestone 3 — Expansion & Polish
@@ -39,5 +39,5 @@ _Record major design pivots, cuts, or direction choices here so future sessions 
 | 2026-12-09 | Spec format | Use Git Markdown in `docs/` instead of Google Docs | Atomic spec + code PRs, native Mermaid diagrams, exact diffs, zero API sync friction. |
 | 2026-12-09 | Playtest delivery | Public repo + free GitHub Pages with Godot 4 Web Export | Zero local Git/Godot setup; supports cloud & mobile iteration from any browser. |
 | 2026-12-09 | Core mechanic | Anywhere-placed Teleport Node (1 active, consumed on warp) conserving raw `(vx, vy)` velocity | Enables emergent organic tricks like the pseudo double-jump while honoring strict, consistent physics. |
-| 2026-12-09 | Movement & level philosophy | Include Wall-Slide/Wall-Kick; favor innocuous geometry over obvious single-purpose centerpieces | Gives players organic ways to generate directional velocity and rewards asking *"how can I use this geometry?"* |
+| 2026-12-09 | Movement & level-reading tenet | Include Wall-Slide/Wall-Kick; design spaces so players explore how *any* element (walls, ledges, boosters) can be used to their advantage | Gives strong organic velocity verbs while letting interactive level pieces combine naturally under consistent physics rather than acting as one-note gimmicks. |
 | 2026-12-09 | Level pacing & theme | Mix bite-sized puzzle rooms, larger scrolling stages, and section capstone/"boss" screens; placeholder futuristic astronaut on alien planet theme | Balances focused puzzle discovery with multi-beat mastery finales while giving a clean sci-fi home for teleport beacons. |

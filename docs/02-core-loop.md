@@ -9,9 +9,9 @@ Each room or challenge plays like a tactile kinetic puzzle: read the terrain, fo
 
 ```mermaid
 flowchart LR
-    Read["Read Innocuous Geometry"] --> Plan["Form Momentum Hypothesis"]
+    Read["Explore Level Space"] --> Plan["Form Momentum Hypothesis"]
     Plan --> Place["Place Teleport Node (Ground or Air)"]
-    Place --> Build["Generate Velocity (Run / Jump / Wall-Kick / Fall)"]
+    Place --> Build["Generate Velocity (Movement & Level Pieces)"]
     Build --> Warp["Teleport (Conserve Momentum, Consume Node)"]
     Warp --> Execute["Land / Chain / Reach Exit"]
     Execute -->|Experiment or Retry| Read
@@ -29,7 +29,7 @@ flowchart LR
 
 The game blends focused puzzle rooms with larger momentum playgrounds organized into thematic **sections (chapters)**:
 
-1. **Bite-Sized Puzzle Rooms (Early / Mid Section):** Compact, readable screens that introduce a concept or ask the player to discover a fresh way to exploit ordinary terrain (e.g., using a vertical wall for a wall-kick carry, or mid-air node placement for a pseudo double-jump).
+1. **Bite-Sized Puzzle Rooms (Early / Mid Section):** Compact, readable screens that invite the player to explore how walls, ledges, boosters, or mid-air node placements can combine into a clean momentum solution.
 2. **Larger Scrolling Stages (Mid Section):** Expanded spaces where players link multiple placements, longer runways, vertical shafts, and routing choices across connected geometry.
 3. **Section Capstone / "Boss" Screens (End of Section):** Longer, multi-beat traversal gauntlets that synthesize every skill and momentum intuition developed earlier in the section into a thrilling finale.
 

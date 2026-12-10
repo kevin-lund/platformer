@@ -8,7 +8,7 @@
 - **Placeholder Setting & Theme:** Sci-fi exploration — a **futuristic astronaut** navigating an **alien planet**. *(Placeholder direction; free to evolve as the game matures.)*
 - **Art style & resolution:** _TBD — Start with clean, high-contrast geometric/pixel or vector placeholder visuals in the Movement Gym so silhouette, momentum, and terrain readability are crystal clear from Day 1._
 - **Color palette & readability rules:**
-  - **Innocuous geometry must stay crisp and legible:** Walls, ledges, gaps, and kickable surfaces need clean edges so players can accurately judge jump arcs and wall-kick angles at a glance.
+  - **Every piece of the level must stay crisp and legible:** Walls, ledges, gaps, kickable surfaces, and interactive elements (like boosters) need clean silhouettes so players can read how to use them at a glance.
   - **Clear figure-ground separation:** Distinct contrast between solid terrain, hazards, the astronaut silhouette, and the active teleportation node.
   - **Teleport beacon visibility:** The placed node should read unmistakably against any background (e.g., glowing sci-fi anchor with subtle pulse and optional ghost outline showing exact arrival footprint).
 - **Lighting / atmosphere:** _TBD (alien sky/horizon layers, subtle beacon glow)_
