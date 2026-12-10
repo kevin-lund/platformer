@@ -26,11 +26,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Cache Godot binary
         id: cache-godot
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.local/bin/godot
           key: godot-linux-x86_64-${{ env.GODOT_VERSION }}
@@ -47,7 +47,7 @@ jobs:
 
       - name: Install gdtoolkit ${{ env.GDTOOLKIT_VERSION }}
         run: |
-          python3 -m pip install --user "gdtoolkit==${GDTOOLKIT_VERSION}"
+          pipx install "gdtoolkit==${GDTOOLKIT_VERSION}"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Check GDScript formatting (gdformat)
@@ -70,11 +70,11 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Cache Godot binary and Web export templates
         id: cache-export
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.local/bin/godot
@@ -104,13 +104,13 @@ jobs:
           ls -la build/web
 
       - name: Setup GitHub Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: build/web
 
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
