@@ -79,6 +79,11 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()
 
 
+func _process(_delta: float) -> void:
+	if overlay_enabled and _player != null:
+		queue_redraw()
+
+
 func _draw() -> void:
 	if not overlay_enabled or _player == null:
 		return

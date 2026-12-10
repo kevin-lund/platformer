@@ -27,6 +27,7 @@ var hitstop_timer: float = 0.0
 
 var _was_on_floor: bool = false
 var _pre_move_vy: float = 0.0
+var _jumped_this_frame: bool = false
 
 @onready var input_source: PlayerInputSource = $InputSource
 @onready var state_machine: StateMachine = $StateMachine
@@ -57,6 +58,7 @@ func _physics_process(delta: float) -> void:
 func step_physics(delta: float) -> void:
 	## Deterministic single physics step (called by `_physics_process` and headless tests).
 	teleport_controller.config = teleport_config
+	_jumped_this_frame = false
 	_sample_frame_inputs()
 
 	if hitstop_timer > 0.0:
@@ -90,9 +92,11 @@ func reset_to_position(spawn_position: Vector2, clear_nodes: bool = true) -> voi
 	wall_jump_lock_timer = 0.0
 	hitstop_timer = 0.0
 	_was_on_floor = false
+	_jumped_this_frame = false
 	if clear_nodes:
 		teleport_controller.clear_all_nodes()
 	state_machine.transition_to(&"Idle")
+	reset_physics_interpolation()
 	_sync_visuals()
 
 
@@ -180,6 +184,7 @@ func consume_ground_jump_if_ready() -> bool:
 	velocity.y = movement_config.get_jump_velocity()
 	coyote_timer = 0.0
 	jump_buffer_timer = 0.0
+	_jumped_this_frame = true
 	visuals.trigger_jump_squash()
 	jumped.emit(false)
 	return true
@@ -201,6 +206,7 @@ func consume_wall_jump_if_ready() -> bool:
 	wall_coyote_timer = 0.0
 	coyote_timer = 0.0
 	jump_buffer_timer = 0.0
+	_jumped_this_frame = true
 	visuals.trigger_jump_squash()
 	jumped.emit(true)
 	return true
@@ -284,6 +290,7 @@ func _try_execute_teleport() -> void:
 	if not result.get("valid", false):
 		return
 
+	var departed_from_ground: bool = is_on_floor() and not _jumped_this_frame
 	var from_pos: Vector2 = global_position
 	var target_pos: Vector2 = result["position"] as Vector2
 	var surface_normal: Vector2 = result["surface_normal"] as Vector2
@@ -294,7 +301,7 @@ func _try_execute_teleport() -> void:
 
 	global_position = _resolve_safe_arrival_position(target_pos)
 	velocity = velocity_after
-	coyote_timer = 0.0
+	coyote_timer = maxf(0.0, teleport_config.teleport_coyote_time) if departed_from_ground else 0.0
 	wall_coyote_timer = 0.0
 
 	var grounded_at_target: bool = test_move(global_transform, Vector2(0.0, 2.0))
@@ -305,6 +312,7 @@ func _try_execute_teleport() -> void:
 	else:
 		state_machine.transition_to(&"Fall")
 
+	reset_physics_interpolation()
 	hitstop_timer = maxf(0.0, teleport_config.teleport_hitstop)
 	visuals.trigger_warp_flash(from_pos, global_position)
 	teleported.emit(from_pos, global_position, velocity_before, velocity_after)

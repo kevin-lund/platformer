@@ -175,6 +175,9 @@ func _build_teleport_sliders(list: VBoxContainer) -> void:
 	)
 	_add_slider(list, _teleport_config, "teleport_hitstop", "Warp Hitstop (s)", 0.0, 0.12, 0.005)
 	_add_slider(
+		list, _teleport_config, "teleport_coyote_time", "Teleport Coyote (s)", 0.0, 0.30, 0.01
+	)
+	_add_slider(
 		list, _teleport_config, "camera_warp_smoothing", "Camera Warp Speed", 0.0, 35.0, 1.0
 	)
 

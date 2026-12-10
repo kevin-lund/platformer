@@ -10,15 +10,19 @@ var _has_run: bool = false
 
 func _process(_delta: float) -> bool:
 	if _has_run:
-		return true
+		return false
 	_has_run = true
-	_run_all_tests()
+	_run_and_exit()
+	return false
+
+
+func _run_and_exit() -> void:
+	await _run_all_tests()
 	print("========================================")
 	print("Tests passed: %d | Failed: %d" % [_passed, _failures.size()])
 	for msg: String in _failures:
 		printerr("FAIL: ", msg)
 	quit(0 if _failures.is_empty() else 1)
-	return true
 
 
 func _run_all_tests() -> void:
@@ -26,6 +30,7 @@ func _run_all_tests() -> void:
 	_test_overspeed_momentum_preservation()
 	_test_teleport_anywhere_and_strict_conservation()
 	_test_teleport_pseudo_double_jump_and_consumption()
+	await _test_teleport_coyote_time_from_ground_only()
 	_test_teleport_ground_recharge_requirement()
 	_test_mouse_unhandled_input_controls()
 	_test_teleport_multi_node_extensibility()
@@ -200,6 +205,64 @@ func _test_teleport_pseudo_double_jump_and_consumption() -> void:
 	_teardown_harness(harness)
 
 
+func _load_gym_scene() -> PackedScene:
+	return load("res://tools/movement_gym/movement_gym.tscn") as PackedScene
+
+
+func _test_teleport_coyote_time_from_ground_only() -> void:
+	# Use MovementGym which already has real StaticBody2D floors at y = 640 (tile 20)
+	var gym_scene: PackedScene = _load_gym_scene()
+	var gym: MovementGym = gym_scene.instantiate() as MovementGym
+	root.add_child(gym)
+	var player: Player = gym.player
+	player.input_source.use_synthetic_input = true
+	player.teleport_config.place_cooldown = 0.0
+	player.teleport_config.teleport_cooldown = 0.0
+	player.teleport_config.teleport_hitstop = 0.0
+	player.teleport_config.teleport_coyote_time = 0.14
+
+	# Wait for PhysicsServer2D to register the newly created StaticBody2D floors
+	player.reset_to_position(Vector2(160.0, 624.0), true)
+	await physics_frame
+	await physics_frame
+	for _i: int in range(10):
+		player.step_physics(1.0 / 60.0)
+	_assert_true(player.is_on_floor(), "Player settles onto floor before ground-teleport test")
+
+	# Teleport from ground to a mid-air node -> grants teleport_coyote_time
+	player.teleport_controller.place_node(Vector2(160.0, 420.0))
+	player.input_source.trigger_virtual_teleport()
+	player.step_physics(1.0 / 60.0)
+	_assert_near(
+		player.coyote_timer,
+		0.14,
+		0.001,
+		"Teleporting from ground grants configured teleport_coyote_time"
+	)
+
+	# Pressing jump shortly after warping into mid-air succeeds using teleport coyote time
+	player.input_source.set_virtual_jump(true)
+	player.step_physics(1.0 / 60.0)
+	_assert_true(
+		player.velocity.y < -400.0 and player.get_current_state_name() == &"Jump",
+		"Player can jump shortly after warping into mid-air from the ground"
+	)
+
+	# Teleporting from mid-air does NOT grant teleport_coyote_time
+	player.input_source.set_virtual_jump(false)
+	player.teleport_controller.notify_grounded()
+	player.teleport_controller.place_node(Vector2(220.0, 380.0))
+	player.input_source.trigger_virtual_teleport()
+	player.step_physics(1.0 / 60.0)
+	_assert_near(
+		player.coyote_timer,
+		0.0,
+		0.001,
+		"Teleporting from mid-air does not grant teleport coyote time"
+	)
+	gym.free()
+
+
 func _test_teleport_ground_recharge_requirement() -> void:
 	var harness: Dictionary = _spawn_player_harness()
 	var player: Player = harness["player"] as Player
@@ -346,7 +409,7 @@ func _test_coyote_time_and_jump_buffer() -> void:
 
 
 func _test_movement_gym_scene_smoke() -> void:
-	var gym_scene: PackedScene = load("res://tools/movement_gym/movement_gym.tscn") as PackedScene
+	var gym_scene: PackedScene = _load_gym_scene()
 	_assert_true(gym_scene != null, "movement_gym.tscn loads cleanly")
 	var gym: MovementGym = gym_scene.instantiate() as MovementGym
 	root.add_child(gym)

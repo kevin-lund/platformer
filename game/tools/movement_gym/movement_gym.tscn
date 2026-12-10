@@ -21,6 +21,7 @@ script = ExtResource("5")
 position = Vector2(128, 608)
 
 [node name="GymCamera" type="Camera2D" parent="."]
+process_callback = 0
 script = ExtResource("4")
 
 [node name="UILayer" type="CanvasLayer" parent="."]

@@ -43,8 +43,9 @@ stateDiagram-v2
 ### Edge Cases & Safeguards
 - **Collision safety on placement & arrival:** Because a node is placed where the player's collision hull currently fits, arrival should be collision-free in static geometry. Still perform a clean overlap check/micro-nudge on arrival in case dynamic geometry (e.g., a moving platform or door) now occupies the node — or reject/shatter the node predictably according to a single consistent rule.
 - **Teleport while wall-sliding:** Preserves actual current velocity `(vx, vy)` (which is downward wall-slide speed unless the player kicks first). Kicking off the wall *before* warping carries the full wall-kick impulse!
-- **Post-teleport state transitions:**
-  - If the node is in mid-air, the player enters the airborne state (`Jump`/`Fall`) preserving `(vx, vy)` without granting an extra grounded jump or spurious coyote time (unless actually touching ground).
+- **Post-teleport state transitions & Teleport Coyote Time:**
+  - If the player **teleported from the ground** (`is_on_floor()` and did not already jump on that frame), they receive a brief **Teleport Coyote Time** (`teleport_coyote_time`) window allowing them to jump right after arriving even if the node is in mid-air.
+  - If the player **teleported from mid-air** (or already jumped on the same frame), `coyote_timer` is cleared to `0.0` so no free air jump or triple-jump is granted.
   - If teleporting while holding jump/direction inputs, normal air control applies immediately on the next physics frame without eating held inputs.
 - **Room reset / death:** Clears any active node and restores full node charge so every attempt starts clean.
 
@@ -60,6 +61,7 @@ stateDiagram-v2
 | Place Cooldown | Minimum time between node placements (default near `0`s) | Yes |
 | Teleport Cooldown | Minimum time between placing and warping (prevents accidental double-tap) | Yes |
 | Teleport Hitstop | Optional micro freeze-frame on warp (velocity preserved identically on resume) | Yes |
+| Teleport Coyote Time | Brief jump grace window after warping **only if departing from ground** | Yes |
 | Warp Camera Snap vs. Smooth | Camera catch-up speed when teleporting across distance | Yes |
 | Require Ground Touch to Recharge | Locks node placement after warping until boots touch ground (default `true`) | Yes (Toggle) |
 
@@ -67,8 +69,9 @@ stateDiagram-v2
 
 - [x] Player can place a node on the ground or in mid-air without altering their movement velocity (via keyboard, gamepad, or `LMB`)
 - [x] Teleporting (via keyboard, gamepad, or `RMB`) moves the player to the node, consumes the node, and preserves exact `(vx, vy)` velocity
+- [x] Teleporting from the ground grants a brief Teleport Coyote Time jump window; teleporting from mid-air does not
 - [x] After teleporting, placing a new node is locked until the player touches the ground (with clear diegetic suit visuals & recharge burst), toggleable in the Movement Gym
 - [x] Pseudo double-jump (apex placement -> land -> jump -> immediate warp) works cleanly and consistently
 - [x] Wall-kick into immediate teleport carries full diagonal wall-kick velocity out of the node
 - [x] Node system is backed by a typed `.tres` Resource (`TeleportNodeConfig`) with `max_nodes` ready for future multi-node expansion
-- [x] Automated headless tests verify velocity conservation, node consumption, mid-air placement, ground recharge lock/unlock, mouse inputs, and node relocation
+- [x] Automated headless tests verify velocity conservation, teleport coyote time (ground vs. air), node consumption, mid-air placement, ground recharge lock/unlock, mouse inputs, and node relocation
