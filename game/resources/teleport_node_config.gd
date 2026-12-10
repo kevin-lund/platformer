@@ -10,6 +10,7 @@ extends Resource
 @export var teleport_input_buffer: float = 0.10
 @export var teleport_hitstop: float = 0.03
 @export var camera_warp_smoothing: float = 18.0
+@export var require_ground_recharge_after_teleport: bool = true
 @export var experimental_surface_redirect: bool = false
 
 
@@ -20,10 +21,13 @@ func copy_from(other: TeleportNodeConfig) -> void:
 	teleport_input_buffer = other.teleport_input_buffer
 	teleport_hitstop = other.teleport_hitstop
 	camera_warp_smoothing = other.camera_warp_smoothing
+	require_ground_recharge_after_teleport = other.require_ground_recharge_after_teleport
 	experimental_surface_redirect = other.experimental_surface_redirect
 
 
 func to_tres_text() -> String:
+	var recharge_str: String = "true" if require_ground_recharge_after_teleport else "false"
+	var redirect_str: String = "true" if experimental_surface_redirect else "false"
 	var lines: PackedStringArray = [
 		'[gd_resource type="Resource" script_class="TeleportNodeConfig" load_steps=2 format=3]',
 		"",
@@ -37,9 +41,7 @@ func to_tres_text() -> String:
 		"teleport_input_buffer = %.3f" % teleport_input_buffer,
 		"teleport_hitstop = %.3f" % teleport_hitstop,
 		"camera_warp_smoothing = %.2f" % camera_warp_smoothing,
-		(
-			"experimental_surface_redirect = %s"
-			% ("true" if experimental_surface_redirect else "false")
-		),
+		"require_ground_recharge_after_teleport = %s" % recharge_str,
+		"experimental_surface_redirect = %s" % redirect_str,
 	]
 	return "\n".join(lines)

@@ -26,6 +26,8 @@ func _run_all_tests() -> void:
 	_test_overspeed_momentum_preservation()
 	_test_teleport_anywhere_and_strict_conservation()
 	_test_teleport_pseudo_double_jump_and_consumption()
+	_test_teleport_ground_recharge_requirement()
+	_test_mouse_unhandled_input_controls()
 	_test_teleport_multi_node_extensibility()
 	_test_experimental_surface_redirect_flag()
 	_test_coyote_time_and_jump_buffer()
@@ -196,6 +198,95 @@ func _test_teleport_pseudo_double_jump_and_consumption() -> void:
 		"Upward mid-air teleport transitions cleanly into Jump state"
 	)
 	_teardown_harness(harness)
+
+
+func _test_teleport_ground_recharge_requirement() -> void:
+	var harness: Dictionary = _spawn_player_harness()
+	var player: Player = harness["player"] as Player
+	player.teleport_config.require_ground_recharge_after_teleport = true
+
+	var rejected_count: Array[int] = [0]
+	var recharged_count: Array[int] = [0]
+	player.teleport_controller.place_rejected_ungrounded.connect(
+		func() -> void: rejected_count[0] += 1
+	)
+	player.teleport_controller.place_recharged.connect(func() -> void: recharged_count[0] += 1)
+
+	# Place node, teleport in mid-air -> discharged until touching ground
+	player.teleport_controller.place_node(Vector2(200.0, 120.0))
+	player.velocity = Vector2(120.0, -250.0)
+	player.input_source.trigger_virtual_teleport()
+	player.step_physics(0.0)
+
+	_assert_true(
+		not player.teleport_controller.is_place_ready(),
+		"Teleporting discharges node placement when ground recharge is required"
+	)
+	_assert_true(
+		not player.visuals.is_place_charged,
+		"Astronaut visuals reflect depleted state immediately after warp"
+	)
+
+	# Attempting to place another node before touching ground is rejected
+	var placed_while_airborne: bool = player.teleport_controller.place_node(Vector2(220.0, 100.0))
+	_assert_true(not placed_while_airborne, "Cannot place a new node in mid-air before landing")
+	_assert_true(rejected_count[0] == 1, "Rejected placement emits place_rejected_ungrounded")
+	_assert_true(
+		player.teleport_controller.get_active_node_count() == 0,
+		"No node is created while discharged"
+	)
+
+	# Touching ground recharges and allows placing again
+	player.teleport_controller.notify_grounded()
+	_assert_true(
+		player.teleport_controller.is_place_ready(), "Touching ground recharges node placement"
+	)
+	_assert_true(recharged_count[0] == 1, "Ground recharge emits place_recharged")
+	_assert_true(
+		player.teleport_controller.place_node(Vector2(240.0, 260.0)),
+		"Can place a new node after touching ground"
+	)
+
+	# Disabling the toggle allows immediate mid-air re-placement
+	player.teleport_config.require_ground_recharge_after_teleport = false
+	player.teleport_controller.consume_next_node()
+	_assert_true(
+		player.teleport_controller.place_node(Vector2(250.0, 140.0)),
+		"Disabling ground recharge toggle allows immediate mid-air re-placement"
+	)
+	_teardown_harness(harness)
+
+
+func _test_mouse_unhandled_input_controls() -> void:
+	var input_src: PlayerInputSource = PlayerInputSource.new()
+	input_src.use_synthetic_input = false
+
+	var left_click: InputEventMouseButton = InputEventMouseButton.new()
+	left_click.button_index = MOUSE_BUTTON_LEFT
+	left_click.pressed = true
+	input_src._unhandled_input(left_click)
+	_assert_true(
+		input_src.is_place_node_just_pressed(), "Unhandled left mouse click triggers place_node"
+	)
+
+	var right_click: InputEventMouseButton = InputEventMouseButton.new()
+	right_click.button_index = MOUSE_BUTTON_RIGHT
+	right_click.pressed = true
+	input_src._unhandled_input(right_click)
+	_assert_true(
+		input_src.is_teleport_just_pressed(), "Unhandled right mouse click triggers teleport"
+	)
+
+	input_src.clear_frame_triggers()
+	_assert_true(
+		not input_src.is_place_node_just_pressed(),
+		"Mouse place trigger clears cleanly at end of physics frame"
+	)
+	_assert_true(
+		not input_src.is_teleport_just_pressed(),
+		"Mouse teleport trigger clears cleanly at end of physics frame"
+	)
+	input_src.free()
 
 
 func _test_teleport_multi_node_extensibility() -> void:

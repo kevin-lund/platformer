@@ -7,9 +7,12 @@ extends Node
 signal node_placed(node_position: Vector2, active_count: int)
 signal node_consumed(target_position: Vector2, active_count: int)
 signal nodes_cleared
+signal place_rejected_ungrounded
+signal place_recharged
 
 var config: TeleportNodeConfig = null
 var node_container: Node = null
+var is_place_charged: bool = true
 
 var _nodes: Array[TeleportNode] = []
 var _place_cooldown_timer: float = 0.0
@@ -45,8 +48,12 @@ func get_active_node_positions() -> Array[Vector2]:
 	return positions
 
 
+func is_place_ready() -> bool:
+	return is_place_charged or not _requires_ground_recharge()
+
+
 func can_place_node() -> bool:
-	return _place_cooldown_timer <= 0.0
+	return _place_cooldown_timer <= 0.0 and is_place_ready()
 
 
 func can_teleport() -> bool:
@@ -54,8 +61,17 @@ func can_teleport() -> bool:
 	return not _nodes.is_empty() and _teleport_cooldown_timer <= 0.0
 
 
+func notify_grounded() -> void:
+	if not is_place_charged:
+		is_place_charged = true
+		place_recharged.emit()
+
+
 func place_node(world_position: Vector2, detected_surface_normal: Vector2 = Vector2.ZERO) -> bool:
-	if not can_place_node():
+	if not is_place_ready():
+		place_rejected_ungrounded.emit()
+		return false
+	if _place_cooldown_timer > 0.0:
 		return false
 	_prune_invalid_nodes()
 
@@ -95,6 +111,9 @@ func consume_next_node() -> Dictionary:
 	if is_instance_valid(target_node):
 		target_node.queue_free()
 
+	if _requires_ground_recharge():
+		is_place_charged = false
+
 	_teleport_buffer_timer = 0.0
 	_teleport_cooldown_timer = config.teleport_cooldown if config != null else 0.05
 	node_consumed.emit(target_pos, _nodes.size())
@@ -124,7 +143,12 @@ func clear_all_nodes() -> void:
 			node.queue_free()
 	_nodes.clear()
 	_teleport_buffer_timer = 0.0
+	is_place_charged = true
 	nodes_cleared.emit()
+
+
+func _requires_ground_recharge() -> bool:
+	return config != null and config.require_ground_recharge_after_teleport
 
 
 func _resolve_container() -> Node:

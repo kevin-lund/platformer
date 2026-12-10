@@ -43,6 +43,8 @@ func _ready() -> void:
 	teleport_controller.config = teleport_config
 	teleport_controller.node_placed.connect(_on_node_placed)
 	teleport_controller.nodes_cleared.connect(_on_nodes_cleared)
+	teleport_controller.place_rejected_ungrounded.connect(_on_place_rejected_ungrounded)
+	teleport_controller.place_recharged.connect(_on_place_recharged)
 	state_machine.state_changed.connect(_on_state_changed)
 	state_machine.initialize(self)
 	_sync_visuals()
@@ -240,6 +242,7 @@ func _tick_timers(delta: float) -> void:
 func _refresh_contact_timers() -> void:
 	if is_on_floor():
 		coyote_timer = movement_config.coyote_time
+		teleport_controller.notify_grounded()
 	var wall_normal_x: float = _detect_wall_normal_x()
 	if wall_normal_x != 0.0 and not is_on_floor():
 		wall_coyote_timer = movement_config.wall_coyote_time
@@ -357,6 +360,7 @@ func _sync_visuals() -> void:
 		return
 	visuals.facing = facing
 	visuals.has_active_node = teleport_controller.get_active_node_count() > 0
+	visuals.is_place_charged = teleport_controller.is_place_ready()
 	visuals.current_state = get_current_state_name()
 	visuals.current_velocity = velocity
 
@@ -371,3 +375,13 @@ func _on_node_placed(node_position: Vector2, active_count: int) -> void:
 
 func _on_nodes_cleared() -> void:
 	nodes_cleared.emit()
+
+
+func _on_place_rejected_ungrounded() -> void:
+	if visuals != null:
+		visuals.trigger_depleted_reject()
+
+
+func _on_place_recharged() -> void:
+	if visuals != null:
+		visuals.trigger_recharge_pulse()
