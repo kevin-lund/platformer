@@ -18,8 +18,8 @@ A dedicated interactive playground built to test, tune, and sign off on core pla
 ## Integrated Live-Tuning UI
 
 - Side/collapsible tuning panel bound directly to the active `PlayerMovementConfig` `.tres` resource.
-- Controls for live slider adjustments, preset switching, saving custom presets, and one-click reset.
-- Toggleable debug overlays (current state, velocity vector, jump-arc trail, coyote/buffer timers).
+- Controls for live slider adjustments, preset switching, **Copy / Export Preset** (for browser-to-repo saving), and one-click reset.
+- Toggleable debug overlays (current state, velocity vector, jump-arc trail, coyote/buffer timers) and optional on-screen touch controls for quick mobile playtesting.
 
 ## Playtest Notes & Iterations
 

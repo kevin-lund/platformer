@@ -13,9 +13,9 @@
 
 Because game feel is the soul of a platformer, internal tooling is built to production-grade usability rather than ad-hoc debug prints:
 
-- **Interactive Movement Gym & Live Parameter Tuner:** A dedicated test playground with a clean UI overlay exposing sliders/numeric inputs for live physics tuning (gravity, jump height/cut, acceleration, air control, coyote time, jump buffer, etc.), plus preset save/load/reset backed directly by Godot `.tres` resource files.
-- **Real-Time Feel Telemetry:** Optional toggles for jump-arc trails, velocity/state readouts, hitbox/ledge-forgiveness visualization, and input history so feel issues are immediately visible.
-- **Level-Building Support:** Structured tile/entity authoring workflow (and dedicated in-game or editor level-builder tooling as level complexity grows) so layouts can be iterated and playtested in seconds.
+- **Interactive Movement Gym & Live Parameter Tuner:** A dedicated test playground with a clean UI overlay exposing sliders/numeric inputs for live physics tuning (gravity, jump height/cut, acceleration, air control, coyote time, jump buffer, etc.), plus preset switching, one-click reset, and **Copy / Export Preset (`.tres`)** so browser-tuned presets can be pasted straight into chat and committed.
+- **Real-Time Feel Telemetry:** Optional toggles for jump-arc trails, velocity/state readouts, hitbox/ledge-forgiveness visualization, input history, and toggleable on-screen touch controls for quick mobile checks.
+- **Level-Building Support:** Structured tile/entity authoring workflow (and dedicated in-game level-builder tooling with export/copy support as level complexity grows) so layouts can be iterated and playtested in seconds.
 - **Strict Decoupling:** All tuning panels, overlays, and sandbox controllers live in an isolated `tools/` layer and observe/mutate gameplay via typed `Resource` objects and signals — never by tangling debug UI logic into core gameplay scripts.
 
 ## 3. Godot 4 Architectural Principles
@@ -27,6 +27,7 @@ To keep the codebase clean and extensible without costly redesigns:
 3. **Data separated from behavior (`.tres` Resources):** Tunable gameplay parameters live in typed custom `Resource` classes (e.g., `PlayerMovementConfig`) serialized as human-readable `.tres` files so live tuning UIs, designers, and Git diffs all operate on the same data.
 4. **Explicit state machines:** Player movement and complex entities use explicit state nodes/classes with well-defined transitions rather than sprawling boolean flags (`is_dashing`, `is_wall_sliding`, etc.).
 5. **Strict static typing:** Enable and follow typed GDScript throughout (`var speed: float`, typed returns, typed arrays/signals) so errors surface early during headless checks.
+6. **Web-compatible by default:** Use Godot 4's **Compatibility (WebGL2)** renderer and single-threaded Web Export so browser builds run reliably at 60 FPS with zero extra server headers, while remaining 100% portable to native desktop builds later.
 
 ### Target Project Layout (when Godot project is initialized)
 
@@ -41,10 +42,11 @@ game/                       # Godot project root (project.godot)
 └── tests/                  # Automated headless tests (physics, state transitions, smoke tests)
 ```
 
-## 4. Verification & Quality Gates
+## 4. Verification, CI & Plug-and-Play Delivery
 
 - **Formatting & Linting:** `gdformat --check` and `gdlint` (`gdtoolkit 4.5.0`) on all `.gd` files.
 - **Headless Smoke & Unit Tests:** Executed via `godot --headless` in CI and before PRs to validate scene loading, state-machine invariants, and physics helpers without requiring a display.
+- **Automated Web Playtesting (GitHub Pages):** A GitHub Actions workflow exports the Godot 4 project as a single-threaded HTML5/WASM build and deploys it automatically to **GitHub Pages** so every iteration can be playtested from any desktop or mobile browser with zero local setup.
 
 ## 5. Architecture Decision Log (ADRs)
 
@@ -52,3 +54,4 @@ game/                       # Godot project root (project.godot)
 | :--- | :--- | :--- | :--- |
 | ADR-001 | 2026-12-09 | **Godot `4.7.2-stable` + `gdtoolkit` `4.5.0`** pinned in `.agents/environment.json` | Reproducible headless CLI + linting across all cloud sessions and collaborators. |
 | ADR-002 | 2026-12-09 | **Git Markdown (`docs/`) for behavioral specs; `.tres`/`.tscn` for numeric & spatial data** | Keeps spec and code versioned together in atomic PRs while preventing prose-vs-code tuning drift. |
+| ADR-003 | 2026-12-09 | **Godot 4 Compatibility (WebGL2) single-threaded Web Export deployed to public GitHub Pages** | Enables 100% plug-and-play playtesting (including mobile iteration) with zero local Git/Godot setup while preserving full native desktop export compatibility. |
