@@ -12,11 +12,11 @@
 - [x] Core Vision, Core Loop, Player Movement (with Wall-Kick), and Teleport Node v1 specs completed
 
 ### Milestone 1 — Movement & Teleport Gym (Vertical Slice)
-- [ ] Godot project initialized (Compatibility / WebGL2 renderer) following [`docs/04-dev-strategy.md`](04-dev-strategy.md)
-- [ ] GitHub Actions Web Export workflow deploying playable builds automatically to GitHub Pages
-- [ ] Core player movement (run, jump, wall-slide, wall-kick) backed by `PlayerMovementConfig` `.tres`
-- [ ] Core Teleport Node (anywhere placement, consumed on warp, strict `(vx, vy)` momentum conservation) backed by `TeleportNodeConfig` `.tres`
-- [ ] Interactive Movement & Teleport Gym + live parameter slider UI (with Copy Preset) + velocity/arc telemetry overlay
+- [x] Godot project initialized (Compatibility / WebGL2 renderer) following [`docs/04-dev-strategy.md`](04-dev-strategy.md)
+- [x] GitHub Actions Web Export workflow deploying playable builds automatically to GitHub Pages
+- [x] Core player movement (run, jump, wall-slide, wall-kick) backed by `PlayerMovementConfig` `.tres`
+- [x] Core Teleport Node (anywhere placement, consumed on warp, strict `(vx, vy)` momentum conservation) backed by `TeleportNodeConfig` `.tres`
+- [x] Interactive Movement & Teleport Gym + live parameter slider UI (with Copy Preset) + velocity/arc telemetry overlay
 - [ ] Human playtest & feel sign-off (plus optional prototype test of surface-normal redirection)
 
 ### Milestone 2 — First Section (Bite-Sized Rooms → Scrolling Stage → Capstone)

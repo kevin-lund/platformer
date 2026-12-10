@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="PlayerMovementConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/player_movement_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+preset_name = "Snappy Heavy"
+max_run_speed = 320.0
+ground_acceleration = 3000.0
+ground_deceleration = 3400.0
+ground_turn_acceleration = 4600.0
+air_acceleration = 2000.0
+air_deceleration = 1200.0
+overspeed_air_drag = 140.0
+overspeed_ground_drag = 820.0
+jump_height = 112.0
+jump_time_to_apex = 0.30
+fall_gravity_multiplier = 1.80
+max_fall_speed = 820.0
+jump_cut_multiplier = 0.38
+apex_gravity_multiplier = 0.65
+apex_velocity_threshold = 55.0
+wall_slide_max_speed = 160.0
+wall_jump_horizontal_speed = 390.0
+wall_jump_vertical_speed = 540.0
+wall_jump_control_lock = 0.10
+coyote_time = 0.10
+wall_coyote_time = 0.11
+jump_buffer_time = 0.12
+corner_correction_pixels = 8.0

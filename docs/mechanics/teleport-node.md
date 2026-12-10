@@ -1,8 +1,8 @@
 # Mechanic: Teleport Node
 
-> **Status:** Active (v1 — Ready for Movement Gym Prototype)  
+> **Status:** Implemented (v1 — Movement Gym)  
 > **Owner:** Human-led design / Agent-implemented  
-> **Tuning Resource:** _TBD (e.g., `game/resources/teleport_node_default.tres`)_
+> **Tuning Resource:** [`game/resources/teleport_node_default.tres`](../../game/resources/teleport_node_default.tres)
 
 ## Player Feel Target
 

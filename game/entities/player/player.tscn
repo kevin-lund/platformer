@@ -1,0 +1,58 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://entities/player/player.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/player_movement_default.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/teleport_node_default.tres" id="3"]
+[ext_resource type="Script" path="res://core/input/player_input_source.gd" id="4"]
+[ext_resource type="Script" path="res://core/state_machine/state_machine.gd" id="5"]
+[ext_resource type="Script" path="res://entities/player/states/idle_state.gd" id="6"]
+[ext_resource type="Script" path="res://entities/player/states/run_state.gd" id="7"]
+[ext_resource type="Script" path="res://entities/player/states/jump_state.gd" id="8"]
+[ext_resource type="Script" path="res://entities/player/states/fall_state.gd" id="9"]
+[ext_resource type="Script" path="res://entities/player/states/wall_slide_state.gd" id="10"]
+[ext_resource type="Script" path="res://entities/player/states/wall_jump_state.gd" id="11"]
+[ext_resource type="Script" path="res://entities/player/teleport_node_controller.gd" id="12"]
+[ext_resource type="Script" path="res://entities/player/player_visuals.gd" id="13"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hull"]
+size = Vector2(20, 28)
+
+[node name="Player" type="CharacterBody2D"]
+floor_snap_length = 4.0
+script = ExtResource("1")
+movement_config = ExtResource("2")
+teleport_config = ExtResource("3")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_hull")
+
+[node name="Visuals" type="Node2D" parent="."]
+script = ExtResource("13")
+
+[node name="InputSource" type="Node" parent="."]
+script = ExtResource("4")
+
+[node name="TeleportController" type="Node" parent="."]
+script = ExtResource("12")
+
+[node name="StateMachine" type="Node" parent="."]
+script = ExtResource("5")
+initial_state_name = &"Idle"
+
+[node name="Idle" type="Node" parent="StateMachine"]
+script = ExtResource("6")
+
+[node name="Run" type="Node" parent="StateMachine"]
+script = ExtResource("7")
+
+[node name="Jump" type="Node" parent="StateMachine"]
+script = ExtResource("8")
+
+[node name="Fall" type="Node" parent="StateMachine"]
+script = ExtResource("9")
+
+[node name="WallSlide" type="Node" parent="StateMachine"]
+script = ExtResource("10")
+
+[node name="WallJump" type="Node" parent="StateMachine"]
+script = ExtResource("11")

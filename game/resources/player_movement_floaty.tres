@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="PlayerMovementConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/player_movement_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+preset_name = "Low-G Alien"
+max_run_speed = 265.0
+ground_acceleration = 1650.0
+ground_deceleration = 1500.0
+ground_turn_acceleration = 2400.0
+air_acceleration = 1250.0
+air_deceleration = 450.0
+overspeed_air_drag = 90.0
+overspeed_ground_drag = 420.0
+jump_height = 140.0
+jump_time_to_apex = 0.48
+fall_gravity_multiplier = 1.25
+max_fall_speed = 540.0
+jump_cut_multiplier = 0.55
+apex_gravity_multiplier = 0.45
+apex_velocity_threshold = 80.0
+wall_slide_max_speed = 95.0
+wall_jump_horizontal_speed = 320.0
+wall_jump_vertical_speed = 460.0
+wall_jump_control_lock = 0.14
+coyote_time = 0.14
+wall_coyote_time = 0.15
+jump_buffer_time = 0.14
+corner_correction_pixels = 8.0
