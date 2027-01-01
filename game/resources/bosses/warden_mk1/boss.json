@@ -1,0 +1,36 @@
+{
+  "id": "warden_mk1",
+  "display_name": "Alien Warden Mk.I",
+  "description": "Two-phase sentinel designed around pre-placed Teleport Node dodges, combining radial shockwaves, crimson lane rushes, plasma fans, and aerial leap crashes.",
+  "max_health": 30.0,
+  "body_width": 36.0,
+  "body_height": 44.0,
+  "base_color_hex": "#9d347d",
+  "move_ids": [
+    "shockwave_slam",
+    "crimson_rush",
+    "plasma_fan",
+    "leap_crash"
+  ],
+  "phases": [
+    {
+      "name": "Phase 1 — Sentinel Patrol",
+      "hp_threshold": 1.0,
+      "moves": [
+        { "move_id": "shockwave_slam", "weight": 1.4, "min_dist": 0.0, "max_dist": 180.0 },
+        { "move_id": "crimson_rush", "weight": 1.2, "min_dist": 90.0, "max_dist": 440.0 },
+        { "move_id": "plasma_fan", "weight": 1.0, "min_dist": 120.0, "max_dist": 600.0 }
+      ]
+    },
+    {
+      "name": "Phase 2 — Overdrive Hunt",
+      "hp_threshold": 0.55,
+      "moves": [
+        { "move_id": "shockwave_slam", "weight": 1.2, "min_dist": 0.0, "max_dist": 190.0 },
+        { "move_id": "crimson_rush", "weight": 1.3, "min_dist": 80.0, "max_dist": 480.0 },
+        { "move_id": "plasma_fan", "weight": 1.1, "min_dist": 100.0, "max_dist": 600.0 },
+        { "move_id": "leap_crash", "weight": 1.4, "min_dist": 70.0, "max_dist": 520.0 }
+      ]
+    }
+  ]
+}

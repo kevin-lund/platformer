@@ -1,0 +1,50 @@
+{
+  "id": "crimson_rush",
+  "display_name": "Crimson Rush",
+  "description": "High-speed horizontal lane rush with a bright crimson laser telegraph. Bait the charge and warp to a high anchor to punish its recovery.",
+  "locked_tracks": [],
+  "timing": {
+    "windup_frames": 36,
+    "active_frames": 26,
+    "recovery_frames": 48
+  },
+  "motion": {
+    "mode": "charge",
+    "speed_x": 500.0,
+    "speed_y": 0.0,
+    "track_player_until_frame": 22
+  },
+  "telegraph": {
+    "style": "lane",
+    "color_hex": "#ff4a2b",
+    "radius": 44.0,
+    "length": 260.0,
+    "width": 36.0,
+    "show_fill": true
+  },
+  "hitboxes": [
+    {
+      "id": "rush_front",
+      "shape": "box",
+      "offset_x": 16.0,
+      "offset_y": 0.0,
+      "radius": 28.0,
+      "width": 44.0,
+      "height": 38.0,
+      "start_frame": 36,
+      "end_frame": 62,
+      "damage": 1.0,
+      "knockback_x": 320.0,
+      "knockback_y": -230.0,
+      "disrupts_teleport_node": false
+    }
+  ],
+  "projectiles": [],
+  "art": {
+    "sprite_path": "",
+    "tint_hex": "#d94330",
+    "scale": 1.0,
+    "offset_x": 0.0,
+    "offset_y": 0.0
+  }
+}

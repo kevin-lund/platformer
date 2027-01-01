@@ -34,6 +34,7 @@ func _run_all_tests() -> void:
 	_test_teleport_ground_recharge_requirement()
 	_test_mouse_unhandled_input_controls()
 	_test_combat_melee_ranged_and_node_recharge()
+	_test_boss_definition_actor_and_studio_brief()
 	_test_teleport_multi_node_extensibility()
 	_test_experimental_surface_redirect_flag()
 	_test_coyote_time_and_jump_buffer()
@@ -424,6 +425,100 @@ func _test_combat_melee_ranged_and_node_recharge() -> void:
 	_teardown_harness(harness)
 
 
+func _test_boss_definition_actor_and_studio_brief() -> void:
+	var boss_def: BossDefinition = BossDefinition.load_from_directory(
+		"res://resources/bosses/warden_mk1"
+	)
+	_assert_true(boss_def != null, "warden_mk1 BossDefinition loads from per-move JSON directory")
+	_assert_true(boss_def.id == "warden_mk1", "BossDefinition id is warden_mk1")
+	_assert_true(boss_def.move_ids.size() == 4, "warden_mk1 loads all 4 starter moves")
+	_assert_true(boss_def.phases.size() == 2, "warden_mk1 loads 2 combat phases")
+
+	# Verify JSON round-trip, fairness readout, and opt-in track padlock
+	var slam: BossMoveDefinition = boss_def.get_move("shockwave_slam")
+	_assert_true(slam != null, "shockwave_slam move loaded")
+	slam.set_track_locked("hitboxes", true)
+	var roundtrip: BossMoveDefinition = BossMoveDefinition.from_dict(slam.to_dict())
+	_assert_true(
+		roundtrip.is_track_locked("hitboxes"),
+		"BossMoveDefinition preserves locked_tracks across JSON round-trip"
+	)
+	_assert_true(
+		(
+			roundtrip.get_fairness_summary().contains("Telegraph:")
+			and roundtrip.get_fairness_summary().contains("Punish:")
+		),
+		"BossMoveDefinition computes readable Fairness/Punish summary"
+	)
+	slam.set_track_locked("hitboxes", false)
+
+	# Verify BossActor runtime: single-move projectile loop, phase transition, node disruption
+	var harness: Dictionary = _spawn_player_harness()
+	var container: Node2D = harness["container"] as Node2D
+	var player: Player = harness["player"] as Player
+	player.global_position = Vector2(200.0, 200.0)
+
+	var boss: BossActor = BossActor.new()
+	boss.spawn_position = Vector2(360.0, 200.0)
+	boss.global_position = boss.spawn_position
+	boss.target_player = player
+	boss.projectile_container = container
+	container.add_child(boss)
+	boss.load_boss(boss_def)
+
+	# 1. Single-move loop on plasma_fan spawns enemy projectiles
+	var children_before: int = container.get_child_count()
+	boss.start_single_move_loop("plasma_fan")
+	for _i: int in range(60):
+		boss._physics_process(1.0 / 60.0)
+	_assert_true(
+		container.get_child_count() > children_before,
+		"BossActor single-move loop on plasma_fan spawns projectiles"
+	)
+
+	# 2. Dropping HP below 55% triggers Phase 2 transition
+	var half_hp: float = boss_def.max_health * 0.55
+	boss.apply_player_hit(half_hp, Vector2.ZERO, true)
+	_assert_true(
+		boss.current_phase_idx == 1, "BossActor transitions to Phase 2 below 55% HP threshold"
+	)
+
+	# 3. Active hitbox with disrupts_teleport_node clears player's active teleport node
+	var leap: BossMoveDefinition = boss_def.get_move("leap_crash")
+	_assert_true(leap != null, "leap_crash move loaded")
+	player.teleport_controller.place_node(boss.global_position + Vector2(-10.0, 10.0))
+	_assert_true(
+		player.teleport_controller.get_active_node_count() == 1,
+		"Player places teleport node inside leap_crash impact zone"
+	)
+	boss.current_move = leap
+	boss.current_frame = leap.windup_frames + 14
+	boss._process_move_hitboxes()
+	_assert_true(
+		player.teleport_controller.get_active_node_count() == 0,
+		"leap_crash hitbox with disrupts_teleport_node clears player's teleport node"
+	)
+
+	# 4. Verify BossStudioPanel zero-checkbox implicit AGY context brief
+	var studio: BossStudioPanel = BossStudioPanel.new()
+	container.add_child(studio)
+	studio.bind_boss(boss_def)
+	var brief: String = studio.build_agy_context_brief()
+	_assert_true(
+		brief.contains("active_boss: warden_mk1"),
+		"AGY context brief includes active_boss identifier"
+	)
+	_assert_true(
+		brief.contains("selected_move: ") and brief.contains("recently_viewed_moves: ["),
+		"AGY context brief includes implicit selected_move and recently_viewed_moves"
+	)
+	_assert_true(
+		brief.contains("active_track: ") and brief.contains("locked_tracks: ["),
+		"AGY context brief includes active_track and locked_tracks"
+	)
+	_teardown_harness(harness)
+
+
 func _test_teleport_multi_node_extensibility() -> void:
 	var harness: Dictionary = _spawn_player_harness()
 	var player: Player = harness["player"] as Player
@@ -488,10 +583,13 @@ func _test_movement_gym_scene_smoke() -> void:
 	_assert_true(gym.player != null, "MovementGym initializes Player")
 	_assert_true(
 		gym.world_builder.get_station_spawns().size() == 5,
-		"MovementGym builds all 5 test stations including Combat Arena"
+		"MovementGym builds all 5 test stations including Boss Arena"
 	)
 	_assert_true(
-		gym.world_builder.get_enemies().size() == 2,
-		"Station 5 spawns both Slammer and Charger combat prototypes"
+		(
+			gym.world_builder.get_boss_actor() != null
+			and gym.world_builder.get_boss_definition() != null
+		),
+		"Station 5 spawns data-driven BossActor with BossDefinition"
 	)
 	gym.free()

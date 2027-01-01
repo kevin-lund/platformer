@@ -1,0 +1,44 @@
+{
+  "id": "plasma_fan",
+  "display_name": "Plasma Fan",
+  "description": "Fires an aimed 3-bolt plasma fan to pressure distant anchors and reward ranged counter-play or aerial warps.",
+  "locked_tracks": [],
+  "timing": {
+    "windup_frames": 34,
+    "active_frames": 12,
+    "recovery_frames": 36
+  },
+  "motion": {
+    "mode": "backstep",
+    "speed_x": 180.0,
+    "speed_y": 0.0,
+    "track_player_until_frame": 28
+  },
+  "telegraph": {
+    "style": "arc",
+    "color_hex": "#ffb732",
+    "radius": 84.0,
+    "length": 180.0,
+    "width": 26.0,
+    "show_fill": true
+  },
+  "hitboxes": [],
+  "projectiles": [
+    {
+      "spawn_frame": 34,
+      "pattern": "fan",
+      "count": 3,
+      "spread_deg": 28.0,
+      "speed": 420.0,
+      "damage": 1.0,
+      "color_hex": "#ff8c38"
+    }
+  ],
+  "art": {
+    "sprite_path": "",
+    "tint_hex": "#c95892",
+    "scale": 1.0,
+    "offset_x": 0.0,
+    "offset_y": 0.0
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "id": "shockwave_slam",
+  "display_name": "Shockwave Slam",
+  "description": "Close-range radial shockwave. Plant a safety anchor before committing to melee slashes, then warp out as the crimson ring fills.",
+  "locked_tracks": [],
+  "timing": {
+    "windup_frames": 41,
+    "active_frames": 13,
+    "recovery_frames": 42
+  },
+  "motion": {
+    "mode": "none",
+    "speed_x": 0.0,
+    "speed_y": 0.0,
+    "track_player_until_frame": 16
+  },
+  "telegraph": {
+    "style": "ring",
+    "color_hex": "#ff384e",
+    "radius": 116.0,
+    "length": 116.0,
+    "width": 28.0,
+    "show_fill": true
+  },
+  "hitboxes": [
+    {
+      "id": "slam_ring",
+      "shape": "circle",
+      "offset_x": 0.0,
+      "offset_y": 0.0,
+      "radius": 116.0,
+      "width": 116.0,
+      "height": 116.0,
+      "start_frame": 41,
+      "end_frame": 54,
+      "damage": 1.0,
+      "knockback_x": 280.0,
+      "knockback_y": -250.0,
+      "disrupts_teleport_node": false
+    }
+  ],
+  "projectiles": [],
+  "art": {
+    "sprite_path": "",
+    "tint_hex": "#a83882",
+    "scale": 1.0,
+    "offset_x": 0.0,
+    "offset_y": 0.0
+  }
+}

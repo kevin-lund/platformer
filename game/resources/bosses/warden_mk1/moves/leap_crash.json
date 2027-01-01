@@ -1,0 +1,50 @@
+{
+  "id": "leap_crash",
+  "display_name": "Leap Crash",
+  "description": "Phase 2 aerial pounce that leaps toward the player and slams down on impact, disrupting nearby teleport beacons.",
+  "locked_tracks": [],
+  "timing": {
+    "windup_frames": 30,
+    "active_frames": 34,
+    "recovery_frames": 44
+  },
+  "motion": {
+    "mode": "leap",
+    "speed_x": 300.0,
+    "speed_y": -540.0,
+    "track_player_until_frame": 24
+  },
+  "telegraph": {
+    "style": "burst",
+    "color_hex": "#ff2f92",
+    "radius": 92.0,
+    "length": 140.0,
+    "width": 44.0,
+    "show_fill": true
+  },
+  "hitboxes": [
+    {
+      "id": "crash_body",
+      "shape": "circle",
+      "offset_x": 0.0,
+      "offset_y": 10.0,
+      "radius": 68.0,
+      "width": 96.0,
+      "height": 64.0,
+      "start_frame": 42,
+      "end_frame": 64,
+      "damage": 1.0,
+      "knockback_x": 300.0,
+      "knockback_y": -280.0,
+      "disrupts_teleport_node": true
+    }
+  ],
+  "projectiles": [],
+  "art": {
+    "sprite_path": "",
+    "tint_hex": "#e02f7a",
+    "scale": 1.0,
+    "offset_x": 0.0,
+    "offset_y": 0.0
+  }
+}
