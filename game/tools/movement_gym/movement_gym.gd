@@ -1,9 +1,9 @@
 class_name MovementGym
 extends Node2D
 
-## Top-level coordinator for the Movement, Teleport & Combat Sandbox Gym.
+## Top-level coordinator for the Movement, Teleport & Boss Studio Gym.
 ## Wires the decoupled Player simulation to the World, Camera, Telemetry,
-## Live Tuning Panel, Station Jump bar, Mouse Scheme toggle, and Mobile Touch Controls.
+## Live Tuning Panel, Boss Studio Workspace, Station Jump bar, and Touch Controls.
 
 const PRESET_DEFAULT: PlayerMovementConfig = preload("res://resources/player_movement_default.tres")
 const PRESET_HEAVY: PlayerMovementConfig = preload("res://resources/player_movement_heavy.tres")
@@ -18,6 +18,7 @@ var _telemetry_label: Label = null
 var _controls_label: Label = null
 var _mouse_scheme_btn: Button = null
 var _tuner_panel: TuningPanel = null
+var _boss_studio: BossStudioPanel = null
 var _touch_controls: TouchControls = null
 var _export_dialog: AcceptDialog = null
 var _export_text_edit: TextEdit = null
@@ -47,7 +48,7 @@ func _ready() -> void:
 	player.player_died.connect(_on_player_died)
 
 	_station_spawns = world_builder.get_station_spawns()
-	world_builder.bind_combat_player(player)
+	world_builder.bind_combat_player(player, nodes_layer)
 	gym_camera.bind_player(player)
 	telemetry_overlay.bind_player(player)
 
@@ -63,12 +64,13 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"quick_reset"):
-		_reset_current_station()
-	elif event.is_action_pressed(&"toggle_tuner"):
-		_toggle_tuner()
-	elif event is InputEventKey and event.pressed and not event.echo:
+	if event is InputEventKey and event.pressed and not event.echo:
 		var key_event: InputEventKey = event as InputEventKey
+		if key_event.keycode == KEY_F2:
+			_toggle_boss_studio()
+			return
+		if _boss_studio != null and _boss_studio.visible:
+			return
 		match key_event.keycode:
 			KEY_1:
 				_jump_to_station(0)
@@ -81,6 +83,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_5:
 				_jump_to_station(4)
 
+	if _boss_studio != null and _boss_studio.visible:
+		return
+	if event.is_action_pressed(&"quick_reset"):
+		_reset_current_station()
+	elif event.is_action_pressed(&"toggle_tuner"):
+		_toggle_tuner()
+
 
 func _build_hud(
 	live_movement: PlayerMovementConfig,
@@ -92,7 +101,7 @@ func _build_hud(
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui_layer.add_child(root)
 
-	# Top bar: Station quick-jump buttons + Tool & Control toggles
+	# Top bar: Station quick-jump buttons + Boss Studio & Tool toggles
 	var top_bar: HBoxContainer = HBoxContainer.new()
 	top_bar.position = Vector2(12.0, 10.0)
 	top_bar.add_theme_constant_override("separation", 6)
@@ -103,6 +112,7 @@ func _build_hud(
 		var station_btn: Button = _make_hud_btn(station_name, func() -> void: _jump_to_station(i))
 		top_bar.add_child(station_btn)
 
+	top_bar.add_child(_make_hud_btn("Boss Studio (F2)", _toggle_boss_studio))
 	_mouse_scheme_btn = _make_hud_btn("Mouse: Node/Warp", _toggle_mouse_scheme)
 	top_bar.add_child(_mouse_scheme_btn)
 	top_bar.add_child(_make_hud_btn("Reset (R)", _reset_current_station))
@@ -151,6 +161,22 @@ func _build_hud(
 	_tuner_panel.export_text_requested.connect(_on_export_text_requested)
 	root.add_child(_tuner_panel)
 
+	# Full-screen Boss Studio Phase 1 Workspace (hidden until F2 or top-bar button clicked)
+	_boss_studio = BossStudioPanel.new()
+	_boss_studio.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_boss_studio.offset_left = 12.0
+	_boss_studio.offset_top = 46.0
+	_boss_studio.offset_right = -12.0
+	_boss_studio.offset_bottom = -12.0
+	_boss_studio.visible = false
+	_boss_studio.bind_boss(world_builder.get_boss_definition())
+	_boss_studio.close_requested.connect(_close_boss_studio)
+	_boss_studio.loop_move_requested.connect(_on_boss_studio_loop_move)
+	_boss_studio.fight_boss_requested.connect(_on_boss_studio_fight_full)
+	_boss_studio.view_mode_changed.connect(_on_boss_studio_view_mode_changed)
+	_boss_studio.export_text_requested.connect(_on_export_text_requested)
+	root.add_child(_boss_studio)
+
 	# Mobile Touch Controls (auto-shown on touchscreens, toggleable on desktop)
 	_touch_controls = TouchControls.new()
 	_touch_controls.bind_input(player.input_source)
@@ -158,12 +184,12 @@ func _build_hud(
 	_touch_controls.visible = DisplayServer.is_touchscreen_available()
 	root.add_child(_touch_controls)
 
-	# Copyable Preset Export Dialog (fallback for mobile/strict browser clipboards)
+	# Copyable Preset / Brief Export Dialog (fallback for mobile/strict browser clipboards)
 	_export_dialog = AcceptDialog.new()
-	_export_dialog.size = Vector2i(620, 440)
+	_export_dialog.size = Vector2i(660, 480)
 	_export_text_edit = TextEdit.new()
 	_export_text_edit.editable = false
-	_export_text_edit.custom_minimum_size = Vector2(580.0, 360.0)
+	_export_text_edit.custom_minimum_size = Vector2(620.0, 400.0)
 	_export_dialog.add_child(_export_text_edit)
 	ui_layer.add_child(_export_dialog)
 
@@ -179,7 +205,11 @@ func _make_hud_btn(text: String, callback: Callable) -> Button:
 func _jump_to_station(index: int) -> void:
 	if index < 0 or index >= _station_spawns.size():
 		return
+	if _boss_studio != null and _boss_studio.visible:
+		_close_boss_studio()
 	_active_station_idx = index
+	if index < 4:
+		Engine.time_scale = 1.0
 	var spawn_pos: Vector2 = _station_spawns[index]["position"] as Vector2
 	player.reset_to_position(spawn_pos, true)
 	world_builder.reset_enemies()
@@ -189,6 +219,56 @@ func _jump_to_station(index: int) -> void:
 
 func _reset_current_station() -> void:
 	_jump_to_station(_active_station_idx)
+
+
+func _toggle_boss_studio() -> void:
+	if _boss_studio == null:
+		return
+	if _boss_studio.visible:
+		_close_boss_studio()
+	else:
+		_boss_studio.visible = true
+		Engine.time_scale = 1.0
+		player.set_physics_process(false)
+		var boss: BossActor = world_builder.get_boss_actor()
+		if boss != null:
+			boss.set_physics_process(false)
+
+
+func _close_boss_studio() -> void:
+	if _boss_studio != null:
+		_boss_studio.visible = false
+	player.set_physics_process(true)
+	var boss: BossActor = world_builder.get_boss_actor()
+	if boss != null:
+		boss.set_physics_process(true)
+
+
+func _on_boss_studio_loop_move(move_id: String, slow_mo: bool, god_mode: bool) -> void:
+	_close_boss_studio()
+	_jump_to_station(4)
+	Engine.time_scale = 0.5 if slow_mo else 1.0
+	var boss: BossActor = world_builder.get_boss_actor()
+	if boss != null:
+		boss.player_god_mode = god_mode
+		boss.start_single_move_loop(move_id)
+
+
+func _on_boss_studio_fight_full(slow_mo: bool, god_mode: bool) -> void:
+	_close_boss_studio()
+	_jump_to_station(4)
+	Engine.time_scale = 0.5 if slow_mo else 1.0
+	var boss: BossActor = world_builder.get_boss_actor()
+	if boss != null:
+		boss.player_god_mode = god_mode
+		boss.start_full_fight()
+
+
+func _on_boss_studio_view_mode_changed(mode: BossMoveRenderer.ViewMode) -> void:
+	var boss: BossActor = world_builder.get_boss_actor()
+	if boss != null:
+		boss.view_mode = mode
+		boss.queue_redraw()
 
 
 func _toggle_mouse_scheme() -> void:
@@ -207,12 +287,12 @@ func _refresh_controls_hint() -> void:
 	if player.input_source.mouse_scheme == PlayerInputSource.MouseScheme.NODE_WARP:
 		_controls_label.text = (
 			"Move: A/D  |  Jump: Space/W  |  Node: LMB/E  |  Warp: RMB/Q/Shift  "
-			+ "|  Melee: F  |  Shoot: G/Ctrl  |  Reset: R  |  Stations: 1-5"
+			+ "|  Melee: F  |  Shoot: G/Ctrl  |  Boss Studio: F2  |  Reset: R  |  Stations: 1-5"
 		)
 	else:
 		_controls_label.text = (
 			"Move: A/D  |  Jump: Space/W  |  Melee: LMB/F  |  Shoot: RMB/G  "
-			+ "|  Node: E/X  |  Warp: Q/C/Shift  |  Reset: R  |  Stations: 1-5"
+			+ "|  Node: E/X  |  Warp: Q/C/Shift  |  Boss Studio: F2  |  Reset: R  |  Stations: 1-5"
 		)
 
 

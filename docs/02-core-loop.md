@@ -1,44 +1,55 @@
 # 02 — Core Loop & Progression
 
-> **Status:** Active (v1)  
+> **Status:** Active (v2 — Combat & Boss Encounters Integrated)  
 > **Owner:** Human-led (consult before changing)
 
-## Moment-to-Moment Loop
+## Moment-to-Moment Loops
 
-Each room or challenge plays like a tactile kinetic puzzle: read the terrain, form a momentum plan, set your beacon, build velocity organically, and warp at the right instant.
+The game weaves together two loops powered by the exact same movement, physics, and Teleport Node rules:
 
+### 1. Boss & Combat Encounter Loop (Planned-Dodge Dance)
 ```mermaid
 flowchart LR
-    Read["Explore Level Space"] --> Plan["Form Momentum Hypothesis"]
+    Read["Read Arena & Boss Telegraph"] --> Anchor["Plant Safety or Flank Anchor"]
+    Anchor --> Commit["Commit: Melee Slash / Ranged Pressure"]
+    Commit --> Warp["Warp Out Before Impact (Conserve Momentum)"]
+    Warp --> Recharge["Touch Ground or Land Melee Hit to Recharge"]
+    Recharge --> Read
+```
+
+### 2. Traversal & Momentum Puzzle Loop
+```mermaid
+flowchart LR
+    Explore["Explore Level Space"] --> Plan["Form Momentum Hypothesis"]
     Plan --> Place["Place Teleport Node (Ground or Air)"]
     Place --> Build["Generate Velocity (Movement & Level Pieces)"]
     Build --> Warp["Teleport (Conserve Momentum, Consume Node)"]
     Warp --> Execute["Land / Chain / Reach Exit"]
-    Execute -->|Experiment or Retry| Read
+    Execute -->|Experiment or Retry| Explore
 ```
 
 ## Failure, Death & Checkpoints
 
-- **What causes failure?** Hazards (e.g., spikes, pits, alien hazards) or getting stuck in an unrecoverable spot — plus an explicit quick-reset key so players can restart a puzzle attempt anytime without waiting to die.
-- **Respawn time & friction:** Near-instant respawn at the current room entrance or last checkpoint, resetting any placed node cleanly so iterating on a solution feels effortless.
+- **What causes failure?** Depleting health from enemy/boss attacks or hazards — plus an explicit quick-reset key (`R`) so players can restart an attempt immediately.
+- **Respawn time & friction:** Near-instant respawn at the room/arena entrance with full health and a freshly charged beacon, zero tedious walk-backs.
 - **Checkpoint cadence:**
-  - **Bite-sized rooms:** Room entry acts as the automatic checkpoint.
-  - **Larger scrolling stages & capstone screens:** Thoughtfully placed checkpoints between distinct puzzle/platforming phrases so players repeat tough sequences without tedious backtracking.
+  - **Boss encounters:** Instant retry directly at the arena door (and during development, Boss Studio lets you jump straight to Phase 2/3 or loop a single move).
+  - **Traversal rooms & scrolling stages:** Room entrances and clean mid-stage checkpoints.
 
 ## Progression & World Structure
 
-The game blends focused puzzle rooms with larger momentum playgrounds organized into thematic **sections (chapters)**:
+The overall balance between traversal stages and boss encounters remains intentionally flexible as we prototype, organized into thematic **sections (chapters)**:
 
-1. **Bite-Sized Puzzle Rooms (Early / Mid Section):** Compact, readable screens that invite the player to explore how walls, ledges, boosters, or mid-air node placements can combine into a clean momentum solution.
-2. **Larger Scrolling Stages (Mid Section):** Expanded spaces where players link multiple placements, longer runways, vertical shafts, and routing choices across connected geometry.
-3. **Section Capstone / "Boss" Screens (End of Section):** Longer, multi-beat traversal gauntlets that synthesize every skill and momentum intuition developed earlier in the section into a thrilling finale.
+1. **Focused Traversal & Skirmish Rooms:** Compact spaces introducing movement verbs, arena geometry, and telegraphed alien enemies.
+2. **Scrolling Stages:** Larger connected spaces chaining momentum traversal and combat positioning.
+3. **Section Boss Encounters (Centerpiece Capstones):** Multi-phase, handcrafted boss duels in terrain-rich arenas (wall-kick pillars, anchor perches, flanking ledges) authored and tuned in [`docs/tools/boss-studio.md`](tools/boss-studio.md).
 
 ### Future Mechanic Escalation (Design Space)
 
-- **Multi-Node Systems (Later Sections — TBD):** Players start with **1 active node** (consumed on teleport). Later sections may explore carrying **2+ nodes** once single-node mastery is thoroughly explored; the underlying node system should be architected to support multiple slots cleanly.
-- **Surface-Based Velocity Redirection (Prototype Candidate):** Pure `(vx, vy)` momentum conservation is the baseline rule. Surface-normal redirection / translation along surfaces is flagged as an exciting future experiment to prototype and evaluate in the Movement Gym before committing to it.
+- **Multi-Node Systems (Later Sections — TBD):** Players start with **1 active node** (consumed on teleport; requires touching ground or landing a melee hit to recharge). Later chapters may explore carrying **2+ nodes** once single-node mastery is established.
+- **Surface-Based Velocity Redirection (Prototype Candidate):** Pure `(vx, vy)` momentum conservation is the baseline rule; surface-normal redirection remains an opt-in Movement Gym experiment.
 
 ## Win Conditions & Session Pacing
 
-- **Target pacing:** Individual puzzle rooms take seconds to a few minutes to solve and execute; section capstones deliver a memorable multi-minute mastery climb.
-- **Completion:** Reaching the room/stage exit (or activating the section beacon) advances the player seamlessly to the next challenge.
+- **Boss fights:** Deliberate 1–3 minute multi-phase duels where learning telegraphs and arena positioning feels fair and thrilling.
+- **Completion:** Defeating a section boss or reaching a stage exit unlocks the next chapter/encounter.

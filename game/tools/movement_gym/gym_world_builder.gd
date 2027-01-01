@@ -10,7 +10,8 @@ const WORLD_HEIGHT: float = 832.0
 
 var _blocks: Array[Rect2] = []
 var _station_spawns: Array[Dictionary] = []
-var _enemies: Array[ArenaEnemy] = []
+var _boss_actor: BossActor = null
+var _boss_def: BossDefinition = null
 var _labels_layer: Node2D = null
 
 
@@ -26,18 +27,23 @@ func get_station_spawns() -> Array[Dictionary]:
 	return _station_spawns
 
 
-func bind_combat_player(player: Player) -> void:
-	for enemy: ArenaEnemy in _enemies:
-		enemy.target_player = player
+func bind_combat_player(player: Player, projectile_host: Node = null) -> void:
+	if _boss_actor != null:
+		_boss_actor.target_player = player
+		_boss_actor.projectile_container = projectile_host
 
 
 func reset_enemies() -> void:
-	for enemy: ArenaEnemy in _enemies:
-		enemy.reset_enemy()
+	if _boss_actor != null:
+		_boss_actor.reset_boss()
 
 
-func get_enemies() -> Array[ArenaEnemy]:
-	return _enemies
+func get_boss_actor() -> BossActor:
+	return _boss_actor
+
+
+func get_boss_definition() -> BossDefinition:
+	return _boss_def
 
 
 func _build_geometry() -> void:
@@ -173,14 +179,14 @@ func _build_station_4_drop_shaft_and_corner_assist() -> void:
 
 func _build_station_5_combat_arena() -> void:
 	_station_spawns.append(
-		{"name": "5: Combat Arena", "position": Vector2(153.0 * TILE, 19.0 * TILE)}
+		{"name": "5: Boss Arena", "position": Vector2(154.0 * TILE, 19.0 * TILE)}
 	)
 	_add_sign(
 		Vector2(152.0 * TILE, 4.5 * TILE),
-		"STATION 5 — COMBAT SANDBOX (TELEPORT AS PLANNED DODGE)",
+		"STATION 5 — BOSS ARENA (ALIEN WARDEN MK.I)",
 		(
 			"Plant a safety anchor -> Attack with Melee (F) & Ranged (G) -> "
-			+ "Warp out before red telegraphs hit! (Or switch Mouse Mode in top bar)"
+			+ "Press F2 or click Boss Studio to edit moves, hitboxes, art, or loop any single move!"
 		)
 	)
 
@@ -191,28 +197,18 @@ func _build_station_5_combat_arena() -> void:
 	_add_block_tiles(150, 9, 1, 7)
 	_add_block_tiles(194, 9, 1, 7)
 	_add_marker_label(Vector2(169.4 * TILE, 12.0 * TILE), "HIGH ANCHOR PERCH")
-	_add_marker_label(Vector2(163.0 * TILE, 18.8 * TILE), "SLAMMER (AOE TELEGRAPH)")
-	_add_marker_label(Vector2(178.0 * TILE, 18.8 * TILE), "CHARGER (LANE RUSH)")
+	_add_marker_label(Vector2(172.0 * TILE, 18.8 * TILE), "WARDEN MK.I (DATA-DRIVEN BOSS)")
 
-	var slammer: ArenaEnemy = ArenaEnemy.new()
-	slammer.name = "ArenaSlammer"
-	slammer.enemy_type = ArenaEnemy.EnemyType.SLAMMER
-	slammer.spawn_position = Vector2(167.0 * TILE, 18.5 * TILE)
-	slammer.global_position = slammer.spawn_position
-	slammer.patrol_min_x = 152.0 * TILE
-	slammer.patrol_max_x = 178.0 * TILE
-	add_child(slammer)
-	_enemies.append(slammer)
-
-	var charger: ArenaEnemy = ArenaEnemy.new()
-	charger.name = "ArenaCharger"
-	charger.enemy_type = ArenaEnemy.EnemyType.CHARGER
-	charger.spawn_position = Vector2(182.0 * TILE, 18.5 * TILE)
-	charger.global_position = charger.spawn_position
-	charger.patrol_min_x = 154.0 * TILE
-	charger.patrol_max_x = 192.0 * TILE
-	add_child(charger)
-	_enemies.append(charger)
+	_boss_def = BossDefinition.load_from_directory("res://resources/bosses/warden_mk1")
+	_boss_actor = BossActor.new()
+	_boss_actor.name = "WardenMk1"
+	_boss_actor.spawn_position = Vector2(174.0 * TILE, 18.2 * TILE)
+	_boss_actor.global_position = _boss_actor.spawn_position
+	_boss_actor.arena_min_x = 152.0 * TILE
+	_boss_actor.arena_max_x = 192.0 * TILE
+	add_child(_boss_actor)
+	if _boss_def != null:
+		_boss_actor.load_boss(_boss_def)
 
 
 func _add_block_tiles(tx: int, ty: int, tw: int, th: int) -> void:

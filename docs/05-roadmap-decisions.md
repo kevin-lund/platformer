@@ -19,14 +19,19 @@
 - [x] Interactive Movement & Teleport Gym + live parameter slider UI (with Copy Preset) + velocity/arc telemetry overlay
 - [ ] Human playtest & feel sign-off (plus optional prototype test of surface-normal redirection)
 
-### Milestone 2 — First Section (Bite-Sized Rooms → Scrolling Stage → Capstone)
-- [ ] Level-building workflow / tooling ready for rapid room authoring
-- [ ] Section 1 puzzle rooms teaching exploratory level-reading and momentum conservation
-- [ ] Section 1 scrolling stage and longer capstone/"boss" screen
+### Milestone 1.5 — Combat Sandbox & Boss Studio
+- [x] Station 5 Combat Sandbox (melee energy blade + cursor-aimed plasma blaster + telegraphed Slammer & Charger)
+- [x] Boss Studio Phase 1: Per-move JSON schema (`warden_mk1`), 60 FPS Move & Hitbox Timeline Editor, wireframe/art/composite views, live arena `Loop This Move` / `Fight Full Boss`, implicit `Ask AGY` context + Scope Receipt validator
+- [ ] Boss Studio Phase 2: Visual Move Tree & Phase Graph Editor (`GraphEdit`) + live execution highlighter + AI dry-run simulator
+- [ ] Boss Studio Phase 3: Named arena anchors, weak-point hurtboxes, custom GDScript move hooks, and AGY sprite-sheet pipeline
+
+### Milestone 2 — First Section & Signature Boss Encounter
+- [ ] Level-building workflow / tooling ready for rapid room & arena authoring
+- [ ] Section 1 traversal/skirmish rooms + signature multi-phase Boss #1 authored in Boss Studio
 
 ### Milestone 3 — Expansion & Polish
 - [ ] Evaluate multi-node (2+ nodes) and surface-redirection mechanics for later sections
-- [ ] Art, audio, camera polish, and full level campaign
+- [ ] Art, audio, camera polish, and full campaign
 
 ---
 
@@ -41,3 +46,5 @@ _Record major design pivots, cuts, or direction choices here so future sessions 
 | 2026-12-09 | Core mechanic | Anywhere-placed Teleport Node (1 active, consumed on warp) conserving raw `(vx, vy)` velocity | Enables emergent organic tricks like the pseudo double-jump while honoring strict, consistent physics. |
 | 2026-12-09 | Movement & level-reading tenet | Include Wall-Slide/Wall-Kick; design spaces so players explore how *any* element (walls, ledges, boosters) can be used to their advantage | Gives strong organic velocity verbs while letting interactive level pieces combine naturally under consistent physics rather than acting as one-note gimmicks. |
 | 2026-12-09 | Level pacing & theme | Mix bite-sized puzzle rooms, larger scrolling stages, and section capstone/"boss" screens; placeholder futuristic astronaut on alien planet theme | Balances focused puzzle discovery with multi-beat mastery finales while giving a clean sci-fi home for teleport beacons. |
+| 2027-01-01 | Combat & Boss Encounters pillar | Elevate Combat (melee + ranged) and Deliberate Boss Encounters to a core pillar, with Teleport Node as the player's pre-planned defensive dodge | Playtesting showed enemy pressure turns node placement from a slow pause into thrilling proactive spatial flow. |
+| 2027-01-01 | Boss Studio & AGY scoping | Build an in-engine Boss Studio backed by per-move JSON files, implicit editor context capture, opt-in track padlocks, and factual Scope Receipts | Enables rapid boss authoring and high-confidence scoped AGY collaboration without upfront checkbox bureaucracy. |
