@@ -101,6 +101,20 @@ jobs:
           mkdir -p build/web
           ~/.local/bin/godot --headless --path game --import --quit
           ~/.local/bin/godot --headless --path game --export-release "Web" ../build/web/index.html
+          export SHORT_SHA="${GITHUB_SHA::7}"
+          python3 -c '
+          import os, pathlib
+          sha = os.environ["SHORT_SHA"]
+          p = pathlib.Path("build/web/index.html")
+          html = p.read_text()
+          html = html.replace("src=\"index.js\"", f"src=\"index.js?v={sha}\"")
+          bust = (
+            f"<script>(function(){{const v=\"{sha}\";const orig=window.fetch;"
+            "window.fetch=function(u,o){if(typeof u===\"string\"&&(u.endsWith(\".pck\")||u.endsWith(\".wasm\"))){u+=(u.includes(\"?\")?\"&\":\"?\")+\"v=\"+v;}return orig.call(this,u,o);};})();</script>"
+          )
+          html = html.replace("</head>", bust + "\n</head>", 1)
+          p.write_text(html)
+          '
           ls -la build/web
 
       - name: Setup GitHub Pages

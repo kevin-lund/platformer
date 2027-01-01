@@ -33,8 +33,9 @@ The user is an experienced software engineer who wants high confidence in long-t
 - **Avoid a shadow codebase:** `docs/` is the behavioral source of truth (*intent, rules, edge cases, acceptance criteria, player feel*). Godot `.tres` resources and `.tscn` scenes are the exact numeric/spatial source of truth. Link from `docs/` to `.tres` files rather than duplicating raw floats by hand.
 - **Keep docs synchronized:** Update the relevant `docs/` file(s) in the same PR whenever player-facing behavior or architecture changes, or reconcile at milestone boundaries and record intentional pivots in [`docs/05-roadmap-decisions.md`](docs/05-roadmap-decisions.md).
 
-## 5. Verification Before Committing
+## 5. Verification & CI-Gated Delivery
 
 When modifying GDScript or Godot scenes:
 - Run `gdformat --check` and `gdlint` on modified `.gd` files.
 - Run headless Godot validation / automated tests (`godot --headless ...`) to verify there are no parse, load, or runtime errors.
+- **PR & Auto-Merge Flow:** Open a PR with a brief *Architecture & Extensibility* summary, wait for the GitHub Actions `verify` check to pass, and squash-merge directly (`gh pr merge --squash --delete-branch`) so GitHub Pages deploys automatically for zero-friction playtesting (while still consulting the human in chat before making unapproved creative direction changes).

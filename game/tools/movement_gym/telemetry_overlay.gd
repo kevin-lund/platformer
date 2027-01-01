@@ -39,9 +39,13 @@ func format_hud_summary() -> String:
 		node_status = "ACTIVE (%d/%d)" % [nodes_active, max_nodes]
 	elif not _player.teleport_controller.is_place_ready():
 		node_status = "NEEDS GROUND"
+	var hp_cur: int = int(roundf(_player.health.current_health)) if _player.health != null else 0
+	var hp_max: int = int(roundf(_player.health.max_health)) if _player.health != null else 0
 	return (
-		"State: %-10s | Vel: (%6.1f, %6.1f)  |v|=%5.1f | Node: %-12s | Coyote: %.2fs\n%s"
+		"HP: %d/%d | State: %-9s | Vel: (%6.1f, %6.1f) |v|=%5.1f | Node: %-12s | Coyote: %.2fs\n%s"
 		% [
+			hp_cur,
+			hp_max,
 			String(_player.get_current_state_name()),
 			vel.x,
 			vel.y,

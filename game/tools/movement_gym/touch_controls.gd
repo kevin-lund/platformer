@@ -42,34 +42,59 @@ func _build_buttons() -> void:
 				_input_source.set_virtual_right(down)
 	)
 
-	# Bottom-right action cluster
-	var right_pad: HBoxContainer = HBoxContainer.new()
-	right_pad.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	right_pad.offset_left = -350.0
-	right_pad.offset_top = -96.0
-	right_pad.offset_right = -20.0
-	right_pad.offset_bottom = -20.0
-	right_pad.alignment = BoxContainer.ALIGNMENT_END
-	right_pad.add_theme_constant_override("separation", 10)
-	add_child(right_pad)
+	# Bottom-right action cluster (2 compact rows: combat on top, node/warp/jump below)
+	var right_stack: VBoxContainer = VBoxContainer.new()
+	right_stack.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	right_stack.offset_left = -350.0
+	right_stack.offset_top = -170.0
+	right_stack.offset_right = -20.0
+	right_stack.offset_bottom = -20.0
+	right_stack.alignment = BoxContainer.ALIGNMENT_END
+	right_stack.add_theme_constant_override("separation", 8)
+	add_child(right_stack)
 
-	_add_tap_btn(right_pad, "RST", func() -> void: reset_requested.emit())
+	var combat_row: HBoxContainer = HBoxContainer.new()
+	combat_row.alignment = BoxContainer.ALIGNMENT_END
+	combat_row.add_theme_constant_override("separation", 10)
+	right_stack.add_child(combat_row)
+
+	_add_tap_btn(combat_row, "RST", func() -> void: reset_requested.emit())
 	_add_tap_btn(
-		right_pad,
+		combat_row,
+		"MELEE",
+		func() -> void:
+			if _input_source != null:
+				_input_source.trigger_virtual_melee()
+	)
+	_add_tap_btn(
+		combat_row,
+		"SHOOT",
+		func() -> void:
+			if _input_source != null:
+				_input_source.trigger_virtual_ranged()
+	)
+
+	var core_row: HBoxContainer = HBoxContainer.new()
+	core_row.alignment = BoxContainer.ALIGNMENT_END
+	core_row.add_theme_constant_override("separation", 10)
+	right_stack.add_child(core_row)
+
+	_add_tap_btn(
+		core_row,
 		"NODE",
 		func() -> void:
 			if _input_source != null:
 				_input_source.trigger_virtual_place_node()
 	)
 	_add_tap_btn(
-		right_pad,
+		core_row,
 		"WARP",
 		func() -> void:
 			if _input_source != null:
 				_input_source.trigger_virtual_teleport()
 	)
 	_add_hold_btn(
-		right_pad,
+		core_row,
 		"JUMP",
 		func(down: bool) -> void:
 			if _input_source != null:
@@ -98,7 +123,7 @@ func _add_tap_btn(parent: Control, text: String, on_tap: Callable) -> void:
 func _styled_touch_button(text: String) -> Button:
 	var btn: Button = Button.new()
 	btn.text = text
-	btn.custom_minimum_size = Vector2(72.0, 68.0)
+	btn.custom_minimum_size = Vector2(72.0, 62.0)
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.modulate = Color(1.0, 1.0, 1.0, 0.78)
 	return btn

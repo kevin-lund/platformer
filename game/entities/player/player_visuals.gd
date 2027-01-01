@@ -16,6 +16,7 @@ var _warp_from_global: Vector2 = Vector2.ZERO
 var _warp_to_global: Vector2 = Vector2.ZERO
 var _recharge_pulse_timer: float = 0.0
 var _reject_blink_timer: float = 0.0
+var _hurt_flash_timer: float = 0.0
 
 
 func trigger_jump_squash() -> void:
@@ -42,6 +43,11 @@ func trigger_depleted_reject() -> void:
 	_reject_blink_timer = 0.22
 
 
+func trigger_hurt_flash() -> void:
+	_hurt_flash_timer = 0.35
+	_squash_scale = Vector2(1.25, 0.78)
+
+
 func _process(delta: float) -> void:
 	_squash_scale = _squash_scale.lerp(Vector2.ONE, minf(1.0, delta * 16.0))
 	if _warp_flash_timer > 0.0:
@@ -50,6 +56,8 @@ func _process(delta: float) -> void:
 		_recharge_pulse_timer = maxf(0.0, _recharge_pulse_timer - delta)
 	if _reject_blink_timer > 0.0:
 		_reject_blink_timer = maxf(0.0, _reject_blink_timer - delta)
+	if _hurt_flash_timer > 0.0:
+		_hurt_flash_timer = maxf(0.0, _hurt_flash_timer - delta)
 	queue_redraw()
 
 
@@ -72,6 +80,11 @@ func _draw() -> void:
 		draw_arc(
 			Vector2.ZERO, ring_radius, 0.0, TAU, 28, Color(1.0, 0.82, 0.30, ring_alpha), 2.4, true
 		)
+
+	# Crimson hurt impact flash
+	if _hurt_flash_timer > 0.0:
+		var hurt_alpha: float = clampf(_hurt_flash_timer / 0.35, 0.0, 1.0)
+		draw_circle(Vector2.ZERO, 18.0, Color(1.0, 0.22, 0.28, hurt_alpha * 0.45))
 
 	# Speed wake behind astronaut when moving fast
 	var speed: float = current_velocity.length()

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="PlayerCombatConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/player_combat_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+max_health = 5
+hurt_invuln_time = 0.75
+hurt_knockback_x = 240.0
+hurt_knockback_y = -220.0
+melee_damage = 2.0
+melee_momentum_bonus_scale = 0.004
+melee_range = 54.0
+melee_arc_height = 44.0
+melee_active_time = 0.12
+melee_cooldown = 0.28
+melee_knockback_x = 220.0
+melee_recharges_node = true
+ranged_damage = 1.0
+ranged_projectile_speed = 680.0
+ranged_cooldown = 0.32
+ranged_lifetime = 1.20
+ranged_recoil_speed = 65.0
