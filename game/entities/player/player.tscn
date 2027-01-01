@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://entities/player/player.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/player_movement_default.tres" id="2"]
@@ -13,6 +13,9 @@
 [ext_resource type="Script" path="res://entities/player/states/wall_jump_state.gd" id="11"]
 [ext_resource type="Script" path="res://entities/player/teleport_node_controller.gd" id="12"]
 [ext_resource type="Script" path="res://entities/player/player_visuals.gd" id="13"]
+[ext_resource type="Resource" path="res://resources/player_combat_default.tres" id="14"]
+[ext_resource type="Script" path="res://core/combat/health_component.gd" id="15"]
+[ext_resource type="Script" path="res://entities/player/player_combat.gd" id="16"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hull"]
 size = Vector2(20, 28)
@@ -22,6 +25,7 @@ floor_snap_length = 4.0
 script = ExtResource("1")
 movement_config = ExtResource("2")
 teleport_config = ExtResource("3")
+combat_config = ExtResource("14")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("RectangleShape2D_hull")
@@ -34,6 +38,12 @@ script = ExtResource("4")
 
 [node name="TeleportController" type="Node" parent="."]
 script = ExtResource("12")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("15")
+
+[node name="Combat" type="Node2D" parent="."]
+script = ExtResource("16")
 
 [node name="StateMachine" type="Node" parent="."]
 script = ExtResource("5")

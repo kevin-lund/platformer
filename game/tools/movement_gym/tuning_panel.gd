@@ -8,14 +8,17 @@ signal export_text_requested(title: String, body: String)
 
 var _movement_config: PlayerMovementConfig = null
 var _teleport_config: TeleportNodeConfig = null
+var _combat_config: PlayerCombatConfig = null
 var _presets: Array[PlayerMovementConfig] = []
 var _default_teleport: TeleportNodeConfig = null
+var _default_combat: PlayerCombatConfig = null
 var _active_preset_idx: int = 0
 
 var _preset_selector: OptionButton = null
 var _slider_bindings: Array[Dictionary] = []
 var _ground_recharge_check: CheckBox = null
 var _surface_redirect_check: CheckBox = null
+var _melee_recharge_check: CheckBox = null
 var _status_label: Label = null
 var _suppress_callbacks: bool = false
 
@@ -23,13 +26,17 @@ var _suppress_callbacks: bool = false
 func bind_configs(
 	movement_cfg: PlayerMovementConfig,
 	teleport_cfg: TeleportNodeConfig,
+	combat_cfg: PlayerCombatConfig,
 	presets: Array[PlayerMovementConfig],
-	default_teleport: TeleportNodeConfig
+	default_teleport: TeleportNodeConfig,
+	default_combat: PlayerCombatConfig
 ) -> void:
 	_movement_config = movement_cfg
 	_teleport_config = teleport_cfg
+	_combat_config = combat_cfg
 	_presets = presets
 	_default_teleport = default_teleport
+	_default_combat = default_combat
 	_build_ui()
 	_refresh_controls_from_configs()
 
@@ -53,8 +60,8 @@ func _build_ui() -> void:
 	add_child(root_box)
 
 	var header: Label = Label.new()
-	header.text = "LIVE PHYSICS & TELEPORT TUNER"
-	header.add_theme_font_size_override("font_size", 15)
+	header.text = "LIVE PHYSICS, TELEPORT & COMBAT TUNER"
+	header.add_theme_font_size_override("font_size", 14)
 	header.add_theme_color_override("font_color", Color(0.45, 0.94, 1.0))
 	root_box.add_child(header)
 
@@ -78,6 +85,7 @@ func _build_ui() -> void:
 
 	_build_movement_sliders(list)
 	_build_teleport_sliders(list)
+	_build_combat_sliders(list)
 
 
 func _build_preset_controls(parent: VBoxContainer) -> void:
@@ -196,6 +204,28 @@ func _build_teleport_sliders(list: VBoxContainer) -> void:
 	list.add_child(_surface_redirect_check)
 
 
+func _build_combat_sliders(list: VBoxContainer) -> void:
+	if _combat_config == null:
+		return
+	_add_section_header(list, "Combat (Melee & Ranged)")
+	_add_slider(list, _combat_config, "melee_damage", "Melee Base Damage", 0.5, 6.0, 0.5)
+	_add_slider(
+		list, _combat_config, "melee_momentum_bonus_scale", "Momentum Dmg Scale", 0.0, 0.015, 0.001
+	)
+	_add_slider(list, _combat_config, "melee_cooldown", "Melee Cooldown (s)", 0.08, 0.80, 0.02)
+	_add_slider(list, _combat_config, "ranged_damage", "Ranged Bolt Damage", 0.5, 5.0, 0.5)
+	_add_slider(list, _combat_config, "ranged_projectile_speed", "Bolt Speed", 260.0, 1200.0, 20.0)
+	_add_slider(list, _combat_config, "ranged_cooldown", "Ranged Cooldown (s)", 0.08, 0.90, 0.02)
+	_add_slider(list, _combat_config, "ranged_recoil_speed", "Ranged Recoil", 0.0, 320.0, 5.0)
+
+	_melee_recharge_check = CheckBox.new()
+	_melee_recharge_check.text = "Melee hit recharges teleport node"
+	_melee_recharge_check.focus_mode = Control.FOCUS_NONE
+	_melee_recharge_check.add_theme_font_size_override("font_size", 12)
+	_melee_recharge_check.toggled.connect(_on_melee_recharge_toggled)
+	list.add_child(_melee_recharge_check)
+
+
 func _add_section_header(parent: VBoxContainer, title: String) -> void:
 	var sep: HSeparator = HSeparator.new()
 	parent.add_child(sep)
@@ -280,6 +310,8 @@ func _refresh_controls_from_configs() -> void:
 		)
 	if _surface_redirect_check != null and _teleport_config != null:
 		_surface_redirect_check.button_pressed = _teleport_config.experimental_surface_redirect
+	if _melee_recharge_check != null and _combat_config != null:
+		_melee_recharge_check.button_pressed = _combat_config.melee_recharges_node
 	_suppress_callbacks = false
 
 
@@ -316,6 +348,8 @@ func _on_reset_pressed() -> void:
 		_movement_config.copy_from(_presets[_active_preset_idx])
 	if _default_teleport != null:
 		_teleport_config.copy_from(_default_teleport)
+	if _default_combat != null and _combat_config != null:
+		_combat_config.copy_from(_default_combat)
 	_refresh_controls_from_configs()
 	_status_label.text = "Reset to preset defaults."
 
@@ -327,6 +361,8 @@ func _on_copy_preset_pressed() -> void:
 		+ "\n\n# --- teleport_node_default.tres ---\n"
 		+ _teleport_config.to_tres_text()
 	)
+	if _combat_config != null:
+		combined += "\n\n# --- player_combat_default.tres ---\n" + _combat_config.to_tres_text()
 	DisplayServer.clipboard_set(combined)
 	_status_label.text = "Copied .tres to clipboard (and opened preview)."
 	export_text_requested.emit("Tuned Preset (.tres) — Paste Into Chat to Save", combined)
@@ -347,4 +383,13 @@ func _on_surface_redirect_toggled(enabled: bool) -> void:
 	_teleport_config.experimental_surface_redirect = enabled
 	_status_label.text = (
 		"Surface redirect ON (experimental)." if enabled else "Pure (vx, vy) conservation active."
+	)
+
+
+func _on_melee_recharge_toggled(enabled: bool) -> void:
+	if _suppress_callbacks or _combat_config == null:
+		return
+	_combat_config.melee_recharges_node = enabled
+	_status_label.text = (
+		"Melee hits recharge teleport node." if enabled else "Melee hits do not recharge node."
 	)

@@ -13,9 +13,12 @@ signal teleported(
 )
 signal node_placed(node_position: Vector2, active_count: int)
 signal nodes_cleared
+signal health_changed(current: float, max_hp: float)
+signal player_died
 
 @export var movement_config: PlayerMovementConfig = null
 @export var teleport_config: TeleportNodeConfig = null
+@export var combat_config: PlayerCombatConfig = null
 
 var facing: float = 1.0
 var coyote_timer: float = 0.0
@@ -32,6 +35,8 @@ var _jumped_this_frame: bool = false
 @onready var input_source: PlayerInputSource = $InputSource
 @onready var state_machine: StateMachine = $StateMachine
 @onready var teleport_controller: TeleportNodeController = $TeleportController
+@onready var health: HealthComponent = $Health
+@onready var combat: PlayerCombat = $Combat
 @onready var visuals: PlayerVisuals = $Visuals
 
 
@@ -40,12 +45,21 @@ func _ready() -> void:
 		movement_config = PlayerMovementConfig.new()
 	if teleport_config == null:
 		teleport_config = TeleportNodeConfig.new()
+	if combat_config == null:
+		combat_config = PlayerCombatConfig.new()
 
 	teleport_controller.config = teleport_config
 	teleport_controller.node_placed.connect(_on_node_placed)
 	teleport_controller.nodes_cleared.connect(_on_nodes_cleared)
 	teleport_controller.place_rejected_ungrounded.connect(_on_place_rejected_ungrounded)
 	teleport_controller.place_recharged.connect(_on_place_recharged)
+
+	health.invuln_duration = combat_config.hurt_invuln_time
+	health.reset_full(float(combat_config.max_health))
+	health.health_changed.connect(_on_health_changed)
+	health.died.connect(_on_health_died)
+	combat.config = combat_config
+
 	state_machine.state_changed.connect(_on_state_changed)
 	state_machine.initialize(self)
 	_sync_visuals()
@@ -58,6 +72,8 @@ func _physics_process(delta: float) -> void:
 func step_physics(delta: float) -> void:
 	## Deterministic single physics step (called by `_physics_process` and headless tests).
 	teleport_controller.config = teleport_config
+	combat.config = combat_config
+	health.invuln_duration = combat_config.hurt_invuln_time
 	_jumped_this_frame = false
 	_sample_frame_inputs()
 
@@ -68,9 +84,12 @@ func step_physics(delta: float) -> void:
 		return
 
 	_tick_timers(delta)
+	health.tick(delta)
 
 	if input_source.is_place_node_just_pressed():
 		_try_place_node()
+
+	combat.tick_combat(self, delta)
 
 	_pre_move_vy = velocity.y
 	state_machine.physics_update(delta)
@@ -81,6 +100,14 @@ func step_physics(delta: float) -> void:
 	_detect_landing()
 	input_source.clear_frame_triggers()
 	_sync_visuals()
+
+
+func take_combat_damage(amount: float, knockback: Vector2) -> bool:
+	if not health.take_damage(amount, knockback):
+		return false
+	velocity = knockback
+	visuals.trigger_hurt_flash()
+	return true
 
 
 func reset_to_position(spawn_position: Vector2, clear_nodes: bool = true) -> void:
@@ -95,6 +122,8 @@ func reset_to_position(spawn_position: Vector2, clear_nodes: bool = true) -> voi
 	_jumped_this_frame = false
 	if clear_nodes:
 		teleport_controller.clear_all_nodes()
+	health.reset_full(float(combat_config.max_health))
+	combat.reset_combat()
 	state_machine.transition_to(&"Idle")
 	reset_physics_interpolation()
 	_sync_visuals()
@@ -393,3 +422,11 @@ func _on_place_rejected_ungrounded() -> void:
 func _on_place_recharged() -> void:
 	if visuals != null:
 		visuals.trigger_recharge_pulse()
+
+
+func _on_health_changed(current: float, max_hp: float) -> void:
+	health_changed.emit(current, max_hp)
+
+
+func _on_health_died() -> void:
+	player_died.emit()

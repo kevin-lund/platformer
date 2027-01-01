@@ -33,6 +33,7 @@ func _run_all_tests() -> void:
 	await _test_teleport_coyote_time_from_ground_only()
 	_test_teleport_ground_recharge_requirement()
 	_test_mouse_unhandled_input_controls()
+	_test_combat_melee_ranged_and_node_recharge()
 	_test_teleport_multi_node_extensibility()
 	_test_experimental_surface_redirect_flag()
 	_test_coyote_time_and_jump_buffer()
@@ -349,7 +350,78 @@ func _test_mouse_unhandled_input_controls() -> void:
 		not input_src.is_teleport_just_pressed(),
 		"Mouse teleport trigger clears cleanly at end of physics frame"
 	)
+
+	# Switch to MouseScheme.COMBAT_ATTACK -> LMB melee, RMB ranged
+	input_src.mouse_scheme = PlayerInputSource.MouseScheme.COMBAT_ATTACK
+	input_src._unhandled_input(left_click)
+	input_src._unhandled_input(right_click)
+	_assert_true(input_src.is_melee_just_pressed(), "COMBAT_ATTACK scheme maps LMB to melee_attack")
+	_assert_true(
+		input_src.is_ranged_just_pressed(), "COMBAT_ATTACK scheme maps RMB to ranged_attack"
+	)
 	input_src.free()
+
+
+func _test_combat_melee_ranged_and_node_recharge() -> void:
+	var combat_cfg: PlayerCombatConfig = (
+		load("res://resources/player_combat_default.tres") as PlayerCombatConfig
+	)
+	_assert_true(combat_cfg != null, "Default combat .tres loads")
+	_assert_true(
+		combat_cfg.compute_melee_damage(500.0) > combat_cfg.compute_melee_damage(0.0),
+		"High movement speed increases melee damage via momentum scaling"
+	)
+
+	var harness: Dictionary = _spawn_player_harness()
+	var container: Node2D = harness["container"] as Node2D
+	var player: Player = harness["player"] as Player
+	player.combat.projectile_container = container
+	player.global_position = Vector2(200.0, 200.0)
+	player.facing = 1.0
+
+	var enemy: ArenaEnemy = ArenaEnemy.new()
+	enemy.enemy_type = ArenaEnemy.EnemyType.SLAMMER
+	enemy.spawn_position = Vector2(240.0, 200.0)
+	enemy.global_position = enemy.spawn_position
+	container.add_child(enemy)
+
+	# Discharge teleport node first, then land a melee slash -> recharges node and damages enemy
+	player.teleport_controller.is_place_charged = false
+	var hp_before: float = enemy.health.current_health
+	player.velocity = Vector2(400.0, 0.0)
+	player.input_source.trigger_virtual_melee()
+	player.step_physics(1.0 / 60.0)
+
+	_assert_true(enemy.health.current_health < hp_before, "Melee slash damages nearby ArenaEnemy")
+	_assert_true(
+		player.teleport_controller.is_place_ready(),
+		"Landing a melee hit recharges depleted teleport node"
+	)
+
+	# Fire a ranged plasma bolt -> spawns PlasmaProjectile and applies subtle recoil
+	var children_before: int = container.get_child_count()
+	player.velocity = Vector2.ZERO
+	player.input_source.trigger_virtual_ranged()
+	player.step_physics(1.0 / 60.0)
+	_assert_true(
+		container.get_child_count() > children_before,
+		"Ranged attack spawns a PlasmaProjectile in projectile_container"
+	)
+	_assert_true(
+		player.velocity.x < 0.0, "Ranged attack applies consistent recoil opposite aim direction"
+	)
+
+	# Player takes combat damage cleanly and respects invulnerability window
+	var player_hp_before: float = player.health.current_health
+	var took_first: bool = player.take_combat_damage(1.0, Vector2(-180.0, -150.0))
+	var took_second_during_invuln: bool = player.take_combat_damage(1.0, Vector2.ZERO)
+	_assert_true(
+		took_first and player.health.current_health == player_hp_before - 1.0, "Player takes damage"
+	)
+	_assert_true(
+		not took_second_during_invuln, "Player invulnerability blocks immediate repeat hit"
+	)
+	_teardown_harness(harness)
 
 
 func _test_teleport_multi_node_extensibility() -> void:
@@ -415,6 +487,11 @@ func _test_movement_gym_scene_smoke() -> void:
 	root.add_child(gym)
 	_assert_true(gym.player != null, "MovementGym initializes Player")
 	_assert_true(
-		gym.world_builder.get_station_spawns().size() == 4, "MovementGym builds all 4 test stations"
+		gym.world_builder.get_station_spawns().size() == 5,
+		"MovementGym builds all 5 test stations including Combat Arena"
+	)
+	_assert_true(
+		gym.world_builder.get_enemies().size() == 2,
+		"Station 5 spawns both Slammer and Charger combat prototypes"
 	)
 	gym.free()

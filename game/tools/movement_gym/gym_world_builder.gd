@@ -5,11 +5,12 @@ extends Node2D
 ## with clean alien-research-facility visuals and world-space signage.
 
 const TILE: float = 32.0
-const WORLD_WIDTH: float = 4736.0
+const WORLD_WIDTH: float = 6336.0
 const WORLD_HEIGHT: float = 832.0
 
 var _blocks: Array[Rect2] = []
 var _station_spawns: Array[Dictionary] = []
+var _enemies: Array[ArenaEnemy] = []
 var _labels_layer: Node2D = null
 
 
@@ -25,16 +26,31 @@ func get_station_spawns() -> Array[Dictionary]:
 	return _station_spawns
 
 
+func bind_combat_player(player: Player) -> void:
+	for enemy: ArenaEnemy in _enemies:
+		enemy.target_player = player
+
+
+func reset_enemies() -> void:
+	for enemy: ArenaEnemy in _enemies:
+		enemy.reset_enemy()
+
+
+func get_enemies() -> Array[ArenaEnemy]:
+	return _enemies
+
+
 func _build_geometry() -> void:
 	# Outer boundary walls and main base floor (y = 640 -> tile row 20)
-	_add_block_tiles(0, 20, 148, 4)
+	_add_block_tiles(0, 20, 198, 4)
 	_add_block_tiles(-2, -4, 2, 28)
-	_add_block_tiles(148, -4, 2, 28)
+	_add_block_tiles(198, -4, 2, 28)
 
 	_build_station_1_sprint_and_perch()
 	_build_station_2_jump_and_pseudo_double_jump()
 	_build_station_3_wall_kick_and_carry()
 	_build_station_4_drop_shaft_and_corner_assist()
+	_build_station_5_combat_arena()
 
 
 func _build_station_1_sprint_and_perch() -> void:
@@ -150,6 +166,53 @@ func _build_station_4_drop_shaft_and_corner_assist() -> void:
 	_add_block_tiles(139, 12, 3, 1)
 	_add_marker_label(Vector2(132.2 * TILE, 7.0 * TILE), "DROP DECK (12T HIGH)")
 	_add_marker_label(Vector2(138.8 * TILE, 11.0 * TILE), "OVERHANG")
+
+	# Divider between Station 4 & Station 5
+	_add_block_tiles(147, 15, 2, 5)
+
+
+func _build_station_5_combat_arena() -> void:
+	_station_spawns.append(
+		{"name": "5: Combat Arena", "position": Vector2(153.0 * TILE, 19.0 * TILE)}
+	)
+	_add_sign(
+		Vector2(152.0 * TILE, 4.5 * TILE),
+		"STATION 5 — COMBAT SANDBOX (TELEPORT AS PLANNED DODGE)",
+		(
+			"Plant a safety anchor -> Attack with Melee (F) & Ranged (G) -> "
+			+ "Warp out before red telegraphs hit! (Or switch Mouse Mode in top bar)"
+		)
+	)
+
+	# Arena terrain: two side wall-kick pillars, flanking ledges, and high central perch
+	_add_block_tiles(156, 16, 4, 1)
+	_add_block_tiles(169, 13, 6, 1)
+	_add_block_tiles(184, 16, 4, 1)
+	_add_block_tiles(150, 9, 1, 7)
+	_add_block_tiles(194, 9, 1, 7)
+	_add_marker_label(Vector2(169.4 * TILE, 12.0 * TILE), "HIGH ANCHOR PERCH")
+	_add_marker_label(Vector2(163.0 * TILE, 18.8 * TILE), "SLAMMER (AOE TELEGRAPH)")
+	_add_marker_label(Vector2(178.0 * TILE, 18.8 * TILE), "CHARGER (LANE RUSH)")
+
+	var slammer: ArenaEnemy = ArenaEnemy.new()
+	slammer.name = "ArenaSlammer"
+	slammer.enemy_type = ArenaEnemy.EnemyType.SLAMMER
+	slammer.spawn_position = Vector2(167.0 * TILE, 18.5 * TILE)
+	slammer.global_position = slammer.spawn_position
+	slammer.patrol_min_x = 152.0 * TILE
+	slammer.patrol_max_x = 178.0 * TILE
+	add_child(slammer)
+	_enemies.append(slammer)
+
+	var charger: ArenaEnemy = ArenaEnemy.new()
+	charger.name = "ArenaCharger"
+	charger.enemy_type = ArenaEnemy.EnemyType.CHARGER
+	charger.spawn_position = Vector2(182.0 * TILE, 18.5 * TILE)
+	charger.global_position = charger.spawn_position
+	charger.patrol_min_x = 154.0 * TILE
+	charger.patrol_max_x = 192.0 * TILE
+	add_child(charger)
+	_enemies.append(charger)
 
 
 func _add_block_tiles(tx: int, ty: int, tw: int, th: int) -> void:

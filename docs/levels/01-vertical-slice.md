@@ -21,18 +21,23 @@ A dedicated interactive playground built to test, tune, and sign off on **core p
    - A nearby open gap/high platform designed to test placing a mid-air node, kicking off an innocuous wall, and warping mid-kick to carry diagonal momentum into the target.
 4. **Drop-Shaft & Velocity Conservation Pit:**
    - High drop and overhanging ledge to observe vertical falling momentum carried cleanly across a warp (and verify consistent physics with zero hidden damping).
+5. **Combat Arena (Prototype — Teleport as Planned Dodge):**
+   - Open sci-fi arena with a high central anchor perch, side wall-kick pillars, flanking ledges, and two deliberately telegraphed alien prototypes (**Slammer** with an expanding red AoE shockwave ring, and **Charger** with a crimson dash-lane telegraph).
+   - Evaluates **both close-range melee (energy blade with momentum scaling & optional hit-to-recharge)** and **cursor-aimed ranged plasma bolts (with subtle kinetic recoil)** alongside pre-placed teleport escapes.
+   - Includes a 1-click **Mouse Mode** HUD toggle (`Mouse: Node/Warp` ↔ `Mouse: Attack`) to test ergonomics side-by-side.
 
 ## Integrated Live-Tuning UI
 
 - Side/collapsible tuning panel bound directly to typed `.tres` resources:
   - **`PlayerMovementConfig`** (run, jump, apex hang, overspeed drag, wall-slide, wall-kick, coyote/buffer timers)
-  - **`TeleportNodeConfig`** (placement/teleport cooldowns, hitstop, camera warp transition, experimental flags)
+  - **`TeleportNodeConfig`** (placement/teleport cooldowns, hitstop, teleport coyote time, ground recharge toggle, camera warp transition, experimental surface redirect)
+  - **`PlayerCombatConfig`** (melee base & momentum bonus damage, melee cooldown, melee-hit node recharge toggle, ranged damage/speed/cooldown/recoil)
 - Controls for live slider adjustments, preset switching, **Copy / Export Preset** (for browser-to-repo saving), and one-click reset.
 - Toggleable debug overlays:
-  - Current movement state + active node status
+  - Player HP, current movement state, and active/charged node status
   - Live velocity readout `(vx, vy)` & magnitude + vector arrow (makes momentum conservation visibly verifiable!)
   - Jump/warp arc trails (color-coded before vs. after teleport)
-  - Optional on-screen touch controls for quick mobile playtesting
+  - Optional on-screen touch controls (including Melee & Shoot buttons) for quick mobile playtesting
 
 ## Playtest Notes & Iterations
 

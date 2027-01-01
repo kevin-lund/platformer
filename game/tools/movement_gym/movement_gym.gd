@@ -1,19 +1,22 @@
 class_name MovementGym
 extends Node2D
 
-## Top-level coordinator for the Movement & Teleport Gym vertical slice.
+## Top-level coordinator for the Movement, Teleport & Combat Sandbox Gym.
 ## Wires the decoupled Player simulation to the World, Camera, Telemetry,
-## Live Tuning Panel, Station Jump bar, and Mobile Touch Controls.
+## Live Tuning Panel, Station Jump bar, Mouse Scheme toggle, and Mobile Touch Controls.
 
 const PRESET_DEFAULT: PlayerMovementConfig = preload("res://resources/player_movement_default.tres")
 const PRESET_HEAVY: PlayerMovementConfig = preload("res://resources/player_movement_heavy.tres")
 const PRESET_FLOATY: PlayerMovementConfig = preload("res://resources/player_movement_floaty.tres")
 const TELEPORT_DEFAULT: TeleportNodeConfig = preload("res://resources/teleport_node_default.tres")
+const COMBAT_DEFAULT: PlayerCombatConfig = preload("res://resources/player_combat_default.tres")
 
 var _active_station_idx: int = 0
 var _station_spawns: Array[Dictionary] = []
 
 var _telemetry_label: Label = null
+var _controls_label: Label = null
+var _mouse_scheme_btn: Button = null
 var _tuner_panel: TuningPanel = null
 var _touch_controls: TouchControls = null
 var _export_dialog: AcceptDialog = null
@@ -33,16 +36,22 @@ func _ready() -> void:
 	live_movement.copy_from(PRESET_DEFAULT)
 	var live_teleport: TeleportNodeConfig = TeleportNodeConfig.new()
 	live_teleport.copy_from(TELEPORT_DEFAULT)
+	var live_combat: PlayerCombatConfig = PlayerCombatConfig.new()
+	live_combat.copy_from(COMBAT_DEFAULT)
 
 	player.movement_config = live_movement
 	player.teleport_config = live_teleport
+	player.combat_config = live_combat
 	player.teleport_controller.node_container = nodes_layer
+	player.combat.projectile_container = nodes_layer
+	player.player_died.connect(_on_player_died)
 
 	_station_spawns = world_builder.get_station_spawns()
+	world_builder.bind_combat_player(player)
 	gym_camera.bind_player(player)
 	telemetry_overlay.bind_player(player)
 
-	_build_hud(live_movement, live_teleport)
+	_build_hud(live_movement, live_teleport, live_combat)
 	_jump_to_station(0)
 
 
@@ -69,15 +78,21 @@ func _unhandled_input(event: InputEvent) -> void:
 				_jump_to_station(2)
 			KEY_4:
 				_jump_to_station(3)
+			KEY_5:
+				_jump_to_station(4)
 
 
-func _build_hud(live_movement: PlayerMovementConfig, live_teleport: TeleportNodeConfig) -> void:
+func _build_hud(
+	live_movement: PlayerMovementConfig,
+	live_teleport: TeleportNodeConfig,
+	live_combat: PlayerCombatConfig
+) -> void:
 	var root: Control = Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui_layer.add_child(root)
 
-	# Top bar: Station quick-jump buttons + Tool toggles
+	# Top bar: Station quick-jump buttons + Tool & Control toggles
 	var top_bar: HBoxContainer = HBoxContainer.new()
 	top_bar.position = Vector2(12.0, 10.0)
 	top_bar.add_theme_constant_override("separation", 6)
@@ -88,9 +103,11 @@ func _build_hud(live_movement: PlayerMovementConfig, live_teleport: TeleportNode
 		var station_btn: Button = _make_hud_btn(station_name, func() -> void: _jump_to_station(i))
 		top_bar.add_child(station_btn)
 
+	_mouse_scheme_btn = _make_hud_btn("Mouse: Node/Warp", _toggle_mouse_scheme)
+	top_bar.add_child(_mouse_scheme_btn)
 	top_bar.add_child(_make_hud_btn("Reset (R)", _reset_current_station))
 	top_bar.add_child(_make_hud_btn("Telemetry", _toggle_telemetry))
-	top_bar.add_child(_make_hud_btn("Touch Pad", _toggle_touch_controls))
+	top_bar.add_child(_make_hud_btn("Touch", _toggle_touch_controls))
 	top_bar.add_child(_make_hud_btn("Tuner (Tab)", _toggle_tuner))
 
 	# Telemetry readout box (top-left under buttons)
@@ -111,27 +128,26 @@ func _build_hud(live_movement: PlayerMovementConfig, live_teleport: TeleportNode
 	telem_bg.add_child(_telemetry_label)
 
 	# Bottom controls legend
-	var controls_lbl: Label = Label.new()
-	controls_lbl.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	controls_lbl.position = Vector2(14.0, -28.0)
-	controls_lbl.text = (
-		"Move: A/D or Arrows  |  Jump/Wall-Kick: Space/W/Z  |  Place Node: LMB / E / X  "
-		+ "|  Teleport: RMB / Q / C / Shift  |  Reset: R  |  Tuner: Tab  |  Stations: 1-4"
-	)
-	controls_lbl.add_theme_font_size_override("font_size", 12)
-	controls_lbl.add_theme_color_override("font_color", Color(0.75, 0.85, 0.95, 0.82))
-	controls_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(controls_lbl)
+	_controls_label = Label.new()
+	_controls_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_controls_label.position = Vector2(14.0, -28.0)
+	_controls_label.add_theme_font_size_override("font_size", 12)
+	_controls_label.add_theme_color_override("font_color", Color(0.75, 0.85, 0.95, 0.84))
+	_controls_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_controls_label)
+	_refresh_controls_hint()
 
-	# Right-hand Live Tuning Drawer
+	# Right-hand Live Tuning Drawer (offset_top = 48 so top bar stays 100% visible)
 	_tuner_panel = TuningPanel.new()
 	_tuner_panel.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
 	_tuner_panel.offset_left = -376.0
-	_tuner_panel.offset_top = 12.0
+	_tuner_panel.offset_top = 48.0
 	_tuner_panel.offset_right = -12.0
 	_tuner_panel.offset_bottom = -36.0
 	var presets: Array[PlayerMovementConfig] = [PRESET_DEFAULT, PRESET_HEAVY, PRESET_FLOATY]
-	_tuner_panel.bind_configs(live_movement, live_teleport, presets, TELEPORT_DEFAULT)
+	_tuner_panel.bind_configs(
+		live_movement, live_teleport, live_combat, presets, TELEPORT_DEFAULT, COMBAT_DEFAULT
+	)
 	_tuner_panel.export_text_requested.connect(_on_export_text_requested)
 	root.add_child(_tuner_panel)
 
@@ -166,12 +182,38 @@ func _jump_to_station(index: int) -> void:
 	_active_station_idx = index
 	var spawn_pos: Vector2 = _station_spawns[index]["position"] as Vector2
 	player.reset_to_position(spawn_pos, true)
+	world_builder.reset_enemies()
 	telemetry_overlay.clear_trail()
 	gym_camera.snap_to_target()
 
 
 func _reset_current_station() -> void:
 	_jump_to_station(_active_station_idx)
+
+
+func _toggle_mouse_scheme() -> void:
+	if player.input_source.mouse_scheme == PlayerInputSource.MouseScheme.NODE_WARP:
+		player.input_source.mouse_scheme = PlayerInputSource.MouseScheme.COMBAT_ATTACK
+		_mouse_scheme_btn.text = "Mouse: Attack"
+	else:
+		player.input_source.mouse_scheme = PlayerInputSource.MouseScheme.NODE_WARP
+		_mouse_scheme_btn.text = "Mouse: Node/Warp"
+	_refresh_controls_hint()
+
+
+func _refresh_controls_hint() -> void:
+	if _controls_label == null:
+		return
+	if player.input_source.mouse_scheme == PlayerInputSource.MouseScheme.NODE_WARP:
+		_controls_label.text = (
+			"Move: A/D  |  Jump: Space/W  |  Node: LMB/E  |  Warp: RMB/Q/Shift  "
+			+ "|  Melee: F  |  Shoot: G/Ctrl  |  Reset: R  |  Stations: 1-5"
+		)
+	else:
+		_controls_label.text = (
+			"Move: A/D  |  Jump: Space/W  |  Melee: LMB/F  |  Shoot: RMB/G  "
+			+ "|  Node: E/X  |  Warp: Q/C/Shift  |  Reset: R  |  Stations: 1-5"
+		)
 
 
 func _toggle_tuner() -> void:
@@ -187,6 +229,10 @@ func _toggle_telemetry() -> void:
 func _toggle_touch_controls() -> void:
 	if _touch_controls != null:
 		_touch_controls.visible = not _touch_controls.visible
+
+
+func _on_player_died() -> void:
+	_reset_current_station()
 
 
 func _on_export_text_requested(title: String, body: String) -> void:
